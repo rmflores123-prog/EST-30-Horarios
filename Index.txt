@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EST-30 · Centro de Horarios Escolares</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    :root { --guinda: #7f2f3c; --dorado: #d97706; --oscuro: #0f172a; }
+    body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: #f1f5f9; color: #0f172a; margin: 0; }
+    .hoja-impresa {
+      position: relative;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 18px 22px;
+      overflow: hidden;
+    }
+    .watermark-bg {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.085;
+    }
+    .watermark-bg svg {
+      width: 340px;
+      height: 340px;
+    }
+    .hoja-contenido {
+      position: relative;
+      z-index: 1;
+    }
+    @page { size: letter portrait; margin: 8mm 10mm; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+      .hoja-impresa {
+        border: none !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+      }
+      .watermark-bg { opacity: 0.09 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body class="min-h-screen">
+  <script>
+    var ROL_SERVIDOR = "<?= typeof ROL_INICIAL !== 'undefined' ? ROL_INICIAL : '' ?>";
+    var RETURN_URL_SERVIDOR = "<?= typeof RETURN_URL_INICIAL !== 'undefined' ? RETURN_URL_INICIAL : '' ?>";
+  </script>
+
+  <!-- ENCABEZADO INSTITUCIONAL EST-30 -->
+  <header class="no-print bg-gradient-to-r from-[#7f2f3c] via-[#651d2a] to-[#0f172a] text-white shadow-lg sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-3">
+        <div id="headerLogoEST30" class="w-11 h-11 rounded-xl bg-white p-1 shadow shrink-0 flex items-center justify-center"></div>
+        <div>
+          <h1 class="text-sm sm:text-base font-black tracking-tight leading-tight">ESCUELA SECUNDARIA TÉCNICA N° 30 "JOSÉ MARÍA PARÁS"</h1>
+          <p class="text-[11px] sm:text-xs text-amber-300 font-bold">Centro de Horarios Escolares · Ciclo Escolar 2026 - 2027</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="badgePermiso" class="px-3 py-1.5 rounded-xl text-xs font-black bg-white/15 border border-white/25">👁️ Modo Consulta</span>
+        <button type="button" id="btnOptimizarFormulas" onclick="optimizarFormulasMaestro()" class="hidden bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black px-3 py-1.5 rounded-xl shadow transition" title="Ampliar rango de fórmulas de $76 a $120 en Horarios de Grupos">
+          🔧 Optimizar Fórmulas
+        </button>
+        <button type="button" onclick="cargarHorarios(true)" class="bg-white/15 hover:bg-white/25 text-white text-xs font-bold px-3 py-1.5 rounded-xl border border-white/20 transition">
+          <i class="fa-solid fa-rotate mr-1"></i> Actualizar
+        </button>
+        <button type="button" onclick="salirDeHorarios()" class="bg-rose-700 hover:bg-rose-800 text-white font-black px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-1.5 shadow border border-rose-300/40 transition">
+          <i class="fa-solid fa-right-from-bracket"></i> Salir
+        </button>
+      </div>
+    </div>
+
+    <!-- BARRA DE PESTAÑAS -->
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 flex flex-wrap gap-1.5 pb-2">
+      <button type="button" id="tabBtn-general" onclick="cambiarTab('general')" class="px-3.5 py-1.5 rounded-xl text-xs font-black bg-amber-400 text-slate-950 shadow">📋 Horario General</button>
+      <button type="button" id="tabBtn-profes" onclick="cambiarTab('profes')" class="px-3.5 py-1.5 rounded-xl text-xs font-black bg-white/15 text-white hover:bg-white/25">👨‍🏫 Horario por Profes</button>
+      <button type="button" id="tabBtn-grupos" onclick="cambiarTab('grupos')" class="px-3.5 py-1.5 rounded-xl text-xs font-black bg-white/15 text-white hover:bg-white/25">🎓 Horario por Grupo</button>
+      <button type="button" id="tabBtn-prefectos" onclick="cambiarTab('prefectos')" class="px-3.5 py-1.5 rounded-xl text-xs font-black bg-white/15 text-white hover:bg-white/25">🖨️ Horarios de Prefectos</button>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto p-3 sm:p-5 space-y-3">
+    <div id="alertaEstado" class="no-print hidden rounded-xl p-2.5 text-xs font-bold border"></div>
+    <div id="barraControles" class="no-print bg-white rounded-2xl border border-slate-200 shadow-xs p-3 flex flex-wrap items-center gap-2.5"></div>
+    <div id="contenedorPrincipal" class="overflow-x-auto">
+      <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-xs font-bold text-slate-500">
+        <i class="fa-solid fa-spinner fa-spin mr-1.5 text-[#7f2f3c]"></i> Conectando con Google Drive (Horario Ciclo Escolar 26 - 27)...
+      </div>
+    </div>
+  </main>
+
+  <!-- MODAL EDICIÓN (SOLO ADMINISTRADOR) -->
+  <div id="modalEditar" class="no-print fixed inset-0 bg-black/60 z-50 hidden p-3 flex items-center justify-center">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-3 border-t-4 border-[#7f2f3c]">
+      <div class="flex items-center justify-between border-b pb-2">
+        <h3 class="font-black text-slate-800 text-sm">Editar Módulo — Horario General</h3>
+        <button type="button" onclick="cerrarModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+      <div id="modalInfo" class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-xs font-bold text-amber-950"></div>
+      <div class="space-y-2.5 text-xs">
+        <div>
+          <label class="block font-black text-slate-700 mb-1">Materia:</label>
+          <select id="selMat" class="w-full border border-slate-300 rounded-xl p-2 font-bold bg-white"></select>
+        </div>
+        <div>
+          <label class="block font-black text-slate-700 mb-1">Grupo:</label>
+          <select id="selGrp" class="w-full border border-slate-300 rounded-xl p-2 font-bold bg-white"></select>
+        </div>
+      </div>
+      <p class="text-[11px] text-slate-500 font-semibold">Valida choques automáticamente, actualiza <b>Horario Ciclo Escolar 26 - 27</b> y sincroniza los <b>4 Reportes de Asistencia de Prefectos</b>.</p>
+      <div class="flex justify-end gap-2 pt-2 border-t">
+        <button type="button" onclick="cerrarModal()" class="px-3.5 py-2 rounded-xl bg-slate-200 text-slate-700 font-bold text-xs">Cancelar</button>
+        <button type="button" id="btnGuardar" onclick="guardarEdicion()" class="px-4 py-2 rounded-xl bg-[#7f2f3c] hover:bg-[#5c1f29] text-white font-black text-xs shadow">💾 Guardar y Sincronizar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    var SVG_ESCUDO_EST30 = '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">' +
+      '<circle cx="60" cy="60" r="54" fill="#ffffff" stroke="#7f2f3c" stroke-width="6"/>' +
+      '<circle cx="60" cy="60" r="44" fill="none" stroke="#d97706" stroke-width="2.5" stroke-dasharray="4 3"/>' +
+      '<path d="M60 18 L66 28 L78 26 L75 38 L86 44 L77 54 L83 65 L71 68 L71 80 L60 76 L49 80 L49 68 L37 65 L43 54 L34 44 L45 38 L42 26 L54 28 Z" fill="none" stroke="#7f2f3c" stroke-width="3.5"/>' +
+      '<text x="60" y="57" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="16" fill="#7f2f3c">EST</text>' +
+      '<text x="60" y="73" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="15" fill="#0f172a">30</text>' +
+      '</svg>';
+
+    var DATA_HORARIOS = null;
+    var TAB_ACTIVA = 'general';
+    var DIA_GENERAL = 'Lunes';
+    var BUSQUEDA_GENERAL = '';
+    var PROFE_SEL = '';
+    var GRUPO_SEL = '1° A';
+    var PREFECTO_SEL = 'Ricardo';
+    var DIA_PREFECTO = 'Lunes';
+    var CELDA_EDIT = null;
+
+    function esAdmin() {
+      if (String(ROL_SERVIDOR).toLowerCase() === 'admin') return true;
+      try {
+        var p = new URLSearchParams(window.location.search);
+        if (String(p.get('rol') || '').toLowerCase() === 'admin') return true;
+      } catch (e) {}
+      return false;
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function actualizarBadgeAdmin() {
+      var b = document.getElementById('badgePermiso');
+      var bOpt = document.getElementById('btnOptimizarFormulas');
+      if (esAdmin()) {
+        if (b) {
+          b.className = 'px-3 py-1.5 rounded-xl text-xs font-black bg-emerald-500 text-slate-950 shadow';
+          b.innerHTML = '🔓 Administrador (Edición activa)';
+        }
+        if (bOpt) bOpt.classList.remove('hidden');
+      } else {
+        if (b) {
+          b.className = 'px-3 py-1.5 rounded-xl text-xs font-black bg-white/15 border border-white/25 text-white';
+          b.innerHTML = '👁️ Solo Lectura';
+        }
+      }
+    }
+
+    function cargarHorarios(forzar) {
+      actualizarBadgeAdmin();
+      if (DATA_HORARIOS && !forzar) { renderTab(); return; }
+      var cont = document.getElementById('contenedorPrincipal');
+      cont.innerHTML = '<div class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-xs font-bold text-slate-500"><i class="fa-solid fa-spinner fa-spin mr-1.5 text-[#7f2f3c]"></i> Cargando Horario Ciclo Escolar 26 - 27...</div>';
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (!res || !res.exito) {
+            cont.innerHTML = '<div class="bg-rose-50 border border-rose-200 rounded-2xl p-4 text-rose-800 text-xs font-bold">Error: ' + esc(res && res.error ? res.error : 'No se pudo leer el horario') + '</div>';
+            return;
+          }
+          DATA_HORARIOS = res;
+          if (!PROFE_SEL && res.docentes.length) PROFE_SEL = res.docentes[0].nombre;
+          var al = document.getElementById('alertaEstado');
+          if (res.choques && res.choques.length > 0) {
+            al.className = 'no-print rounded-xl p-2.5 text-xs font-bold border bg-rose-50 border-rose-300 text-rose-900';
+            al.innerHTML = '⚠️ Incidencias detectadas (' + res.choques.length + '): <ul class="list-disc pl-5 mt-1">' + res.choques.map(function(c){ return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>';
+          } else {
+            al.className = 'no-print rounded-xl p-2 text-xs font-bold border bg-emerald-50 border-emerald-200 text-emerald-800';
+            al.innerHTML = '✅ Horario General validado: <b>' + res.docentes.length + ' docentes</b> · <b>15 grupos</b> · <b>0 choques</b>.';
+          }
+          al.classList.remove('hidden');
+          renderTab();
+        })
+        .withFailureHandler(function(err) {
+          cont.innerHTML = '<div class="bg-rose-50 border border-rose-200 rounded-2xl p-4 text-rose-800 text-xs font-bold">Error de conexión: ' + esc(err && err.message ? err.message : err) + '</div>';
+        })
+        .obtenerHorarioGeneralCompleto();
+    }
+
+    function cambiarTab(tab) {
+      TAB_ACTIVA = tab;
+      ['general', 'profes', 'grupos', 'prefectos'].forEach(function(t) {
+        var b = document.getElementById('tabBtn-' + t);
+        if (!b) return;
+        b.className = (t === tab)
+          ? 'px-3.5 py-1.5 rounded-xl text-xs font-black bg-amber-400 text-slate-950 shadow'
+          : 'px-3.5 py-1.5 rounded-xl text-xs font-black bg-white/15 text-white hover:bg-white/25';
+      });
+      renderTab();
+    }
+
+    function renderTab() {
+      var data = DATA_HORARIOS;
+      var ctrl = document.getElementById('barraControles');
+      var cont = document.getElementById('contenedorPrincipal');
+      if (!data) return;
+      var admin = esAdmin();
+      var dias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
+
+      if (TAB_ACTIVA === 'general') {
+        ctrl.innerHTML =
+          '<div class="flex items-center gap-1.5 flex-wrap"><span class="text-xs font-black text-slate-700">Día:</span>' +
+          dias.map(function(d) {
+            var a = d === DIA_GENERAL;
+            return '<button type="button" onclick="DIA_GENERAL=\'' + d + '\';renderTab()" class="px-2.5 py-1 rounded-lg text-xs font-bold border ' + (a ? 'bg-slate-800 text-amber-300 border-slate-800' : 'bg-white text-slate-700 border-slate-300') + '">' + d + '</button>';
+          }).join('') + '</div>' +
+          '<input type="text" value="' + esc(BUSQUEDA_GENERAL) + '" oninput="BUSQUEDA_GENERAL=this.value;renderTab()" placeholder="Buscar maestro, materia o grupo..." class="ml-auto border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold bg-white min-w-[220px]">' +
+          (admin ? '<span class="text-[11px] font-bold text-emerald-700">💡 Haz clic en cualquier celda para editar y propagar cambios</span>' : '');
+
+        var q = BUSQUEDA_GENERAL.toLowerCase().trim();
+        var lista = data.docentes.filter(function(doc) {
+          if (!q) return true;
+          if (doc.nombre.toLowerCase().indexOf(q) !== -1) return true;
+          return (doc.porDia[DIA_GENERAL] || []).some(function(m){ return (m.mat + ' ' + m.matFull + ' ' + m.grp).toLowerCase().indexOf(q) !== -1; });
+        });
+
+        var modsHdr = (data.docentes[0] && data.docentes[0].porDia[DIA_GENERAL]) || [];
+        var h = '<div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-x-auto"><table class="w-full border-collapse text-xs"><thead><tr class="bg-slate-800 text-white">' +
+          '<th class="border border-slate-700 px-2 py-2 text-center w-10">N°</th>' +
+          '<th class="border border-slate-700 px-2.5 py-2 text-left min-w-[200px]">Nombre</th>' +
+          modsHdr.map(function(m){ return '<th class="border border-slate-700 px-1.5 py-1.5 text-center min-w-[82px]"><div>' + m.mod + '°</div><div class="text-[10px] font-normal text-amber-300">' + m.hora + '</div></th>'; }).join('') +
+          '</tr></thead><tbody>';
+
+        lista.forEach(function(doc, idx) {
+          h += '<tr class="' + (idx % 2 === 0 ? 'bg-white' : 'bg-slate-50') + '">' +
+            '<td class="border border-slate-200 px-2 py-1.5 text-center font-bold text-slate-500">' + esc(doc.num) + '</td>' +
+            '<td class="border border-slate-200 px-2.5 py-1.5 font-extrabold text-slate-800">' + esc(doc.nombre) + ' <span class="text-[10px] text-slate-400">(' + doc.totalHoras + 'h)</span></td>';
+          (doc.porDia[DIA_GENERAL] || []).forEach(function(m) {
+            var clk = admin ? ' onclick="abrirModal(' + doc.rowMat1 + ',' + m.col1 + ',\'' + esc(doc.nombre).replace(/'/g,"\\'") + '\',\'' + DIA_GENERAL + '\',' + m.mod + ',\'' + esc(m.mat).replace(/'/g,"\\'") + '\',\'' + esc(m.grp).replace(/'/g,"\\'") + '\')"' : '';
+            var cls = admin ? ' cursor-pointer hover:bg-amber-100 transition' : '';
+            h += (m.mat || m.grp)
+              ? '<td' + clk + ' class="border border-slate-200 px-1.5 py-1 text-center' + cls + '"><div class="font-black text-[#7f2f3c]">' + esc(m.mat) + '</div><div class="text-[11px] font-bold text-slate-700">' + esc(m.grp) + '</div></td>'
+              : '<td' + clk + ' class="border border-slate-200 px-1.5 py-1 text-center text-slate-300' + cls + '">—</td>';
+          });
+          h += '</tr>';
+        });
+        h += '</tbody></table></div>';
+        cont.innerHTML = h;
+        return;
+      }
+
+      if (TAB_ACTIVA === 'profes') {
+        var docObj = data.docentes.find(function(d){ return d.nombre === PROFE_SEL; }) || data.docentes[0];
+        if (!docObj) return;
+        PROFE_SEL = docObj.nombre;
+        ctrl.innerHTML =
+          '<span class="text-xs font-black text-slate-700">Maestro:</span>' +
+          '<select onchange="PROFE_SEL=this.value;renderTab()" class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-black bg-white min-w-[240px]">' +
+          data.docentes.map(function(d){ return '<option value="' + esc(d.nombre) + '"' + (d.nombre === docObj.nombre ? ' selected' : '') + '>' + esc(d.num + ' - ' + d.nombre) + '</option>'; }).join('') +
+          '</select>' +
+          '<span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 text-xs font-black">' + docObj.totalHoras + ' hrs / semana</span>' +
+          '<button type="button" onclick="window.print()" class="ml-auto bg-[#7f2f3c] hover:bg-[#5c1f29] text-white text-xs font-black px-3.5 py-1.5 rounded-xl shadow">🖨️ Imprimir</button>';
+
+        var h = '<div class="hoja-impresa"><div class="watermark-bg">' + SVG_ESCUDO_EST30 + '</div><div class="hoja-contenido">' +
+          '<div class="text-center mb-3 border-b-2 border-[#7f2f3c] pb-2">' +
+            '<div class="font-black text-sm text-[#7f2f3c]">ESCUELA SECUNDARIA TÉCNICA N° 30 "JOSÉ MARÍA PARÁS"</div>' +
+            '<div class="text-xs font-bold text-slate-700">HORARIO DE DOCENTE · CICLO ESCOLAR 2026 - 2027</div>' +
+            '<div class="text-xs font-black text-slate-900 mt-1">N° ' + esc(docObj.num) + ' · ' + esc(docObj.nombre) + ' (' + docObj.totalHoras + ' módulos)</div>' +
+          '</div>' +
+          '<table class="w-full border-collapse text-xs"><thead><tr class="bg-slate-800 text-white"><th class="border border-slate-700 px-2 py-2 w-28">Módulo / Hora</th>' +
+          dias.map(function(d){ return '<th class="border border-slate-700 px-2 py-2 text-center">' + d + '</th>'; }).join('') +
+          '</tr></thead><tbody>';
+        for (var i = 0; i < 8; i++) {
+          if (i === 4) h += '<tr class="bg-amber-50/90"><td class="border border-slate-400 px-2 py-1 text-center font-black">09:40 - 10:00</td><td colspan="5" class="border border-slate-400 px-2 py-1 text-center font-black tracking-widest">D E S C A N S O</td></tr>';
+          var m0 = docObj.porDia['Lunes'][i];
+          h += '<tr><td class="border border-slate-400 px-2 py-2 text-center font-black bg-slate-50/80"><div>' + String(i+1).padStart(2,'0') + '</div><div class="text-[10px] text-slate-600">' + m0.hora + '</div></td>';
+          dias.forEach(function(d) {
+            var sl = docObj.porDia[d][i];
+            h += (sl && (sl.mat || sl.grp))
+              ? '<td class="border border-slate-400 px-2 py-2 text-center"><div class="font-black text-[#7f2f3c]">' + esc(sl.matFull || sl.mat) + '</div><div class="font-bold text-slate-800">' + esc(sl.grp) + '</div></td>'
+              : '<td class="border border-slate-400 px-2 py-2 text-center text-slate-300">—</td>';
+          });
+          h += '</tr>';
+        }
+        h += '</tbody></table></div></div>';
+        cont.innerHTML = h;
+        return;
+      }
+
+      if (TAB_ACTIVA === 'grupos') {
+        var gObj = data.gruposMap[GRUPO_SEL] || data.gruposMap['1° A'];
+        if (!gObj) return;
+        GRUPO_SEL = gObj.grupo;
+        ctrl.innerHTML =
+          '<span class="text-xs font-black text-slate-700">Grupo:</span>' +
+          '<select onchange="GRUPO_SEL=this.value;renderTab()" class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-black bg-white">' +
+          data.listaGrupos.map(function(g){ return '<option value="' + g + '"' + (g === gObj.grupo ? ' selected' : '') + '>' + g + '</option>'; }).join('') +
+          '</select>' +
+          '<span class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-900 text-xs font-black">Prefecto: ' + esc(gObj.prefecto) + '</span>' +
+          '<button type="button" onclick="window.print()" class="ml-auto bg-[#7f2f3c] hover:bg-[#5c1f29] text-white text-xs font-black px-3.5 py-1.5 rounded-xl shadow">🖨️ Imprimir</button>';
+
+        var h = '<div class="hoja-impresa"><div class="watermark-bg">' + SVG_ESCUDO_EST30 + '</div><div class="hoja-contenido">' +
+          '<div class="text-center mb-3 border-b-2 border-[#7f2f3c] pb-2">' +
+            '<div class="font-black text-sm text-[#7f2f3c]">ESCUELA SECUNDARIA TÉCNICA N° 30 "JOSÉ MARÍA PARÁS"</div>' +
+            '<div class="text-xs font-bold text-slate-700">HORARIO DE GRUPO: <b class="text-slate-900">' + esc(gObj.grupo) + '</b> · Prefecto: <b>' + esc(gObj.prefecto) + '</b></div>' +
+          '</div>' +
+          '<div class="grid grid-cols-1 lg:grid-cols-4 gap-3">' +
+          '<div class="lg:col-span-3"><table class="w-full border-collapse text-xs"><thead><tr class="bg-slate-800 text-white"><th class="border border-slate-700 px-2 py-2 w-24">Hora</th>' +
+          dias.map(function(d){ return '<th class="border border-slate-700 px-2 py-2 text-center">' + d + '</th>'; }).join('') +
+          '</tr></thead><tbody>';
+        for (var i = 0; i < 8; i++) {
+          if (i === 4) h += '<tr class="bg-amber-50/90"><td class="border border-slate-400 px-2 py-1 text-center font-black">09:40 - 10:00</td><td colspan="5" class="border border-slate-400 px-2 py-1 text-center font-black tracking-widest">Descanso</td></tr>';
+          var m0 = gObj.porDia['Lunes'][i];
+          h += '<tr><td class="border border-slate-400 px-2 py-1.5 text-center font-black bg-slate-50/80"><div>' + (i+1) + '°</div><div class="text-[10px] text-slate-600">' + m0.hora + '</div></td>';
+          dias.forEach(function(d) {
+            var sl = gObj.porDia[d][i];
+            h += '<td class="border border-slate-400 px-1.5 py-1.5 text-center"><div class="font-black text-slate-900">' + esc(sl.matFull) + '</div><div class="text-[10px] font-semibold text-slate-700">' + esc(sl.docente) + '</div></td>';
+          });
+          h += '</tr>';
+        }
+        h += '</tbody></table></div>' +
+          '<div><table class="w-full border-collapse text-xs"><thead><tr class="bg-[#7f2f3c] text-white"><th class="border border-[#5c1f29] px-2 py-2 text-left">Materia</th><th class="border border-[#5c1f29] px-2 py-2 text-left">Nombre Maestro</th></tr></thead><tbody>' +
+          gObj.resumen.map(function(r){ return '<tr><td class="border border-slate-400 px-2 py-1 font-bold">' + esc(r.materia) + '</td><td class="border border-slate-400 px-2 py-1">' + esc(r.docente) + '</td></tr>'; }).join('') +
+          '</tbody></table></div></div></div></div>';
+        cont.innerHTML = h;
+        return;
+      }
+
+      if (TAB_ACTIVA === 'prefectos') {
+        var pObj = data.prefectos.find(function(p){ return p.nombre === PREFECTO_SEL; }) || data.prefectos[3];
+        if (!pObj) return;
+        PREFECTO_SEL = pObj.nombre;
+        ctrl.innerHTML =
+          '<span class="text-xs font-black text-slate-700">Prefecto:</span>' +
+          '<select onchange="PREFECTO_SEL=this.value;renderTab()" class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-black bg-white">' +
+          data.prefectos.map(function(p){ return '<option value="' + p.nombre + '"' + (p.nombre === pObj.nombre ? ' selected' : '') + '>' + p.nombre + ' (' + p.grupos.join(', ') + ')</option>'; }).join('') +
+          '</select>' +
+          '<span class="text-xs font-black text-slate-700">Día:</span>' +
+          '<select onchange="DIA_PREFECTO=this.value;renderTab()" class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-black bg-white">' +
+          dias.map(function(d){ return '<option value="' + d + '"' + (d === DIA_PREFECTO ? ' selected' : '') + '>' + d + '</option>'; }).join('') +
+          '</select>' +
+          '<button type="button" onclick="window.print()" class="ml-auto bg-[#7f2f3c] hover:bg-[#5c1f29] text-white text-xs font-black px-3.5 py-1.5 rounded-xl shadow">🖨️ Imprimir Hoja de Prefecto</button>';
+
+        var h = '<div class="hoja-impresa"><div class="watermark-bg">' + SVG_ESCUDO_EST30 + '</div><div class="hoja-contenido">' +
+          '<div class="text-center mb-2">' +
+            '<div class="font-black text-sm text-slate-900">ESCUELA SECUNDARIA TÉCNICA N° 30</div>' +
+            '<div class="font-black text-xs text-slate-900">"JOSÉ MARÍA PARÁS"</div>' +
+            '<div class="font-black text-xs text-[#7f2f3c] mt-0.5">REPORTE DE ASISTENCIA DE PERSONAL DOCENTE</div>' +
+            '<div class="text-[11px] font-bold text-slate-700">CICLO ESCOLAR 2026 - 2027 · <b>' + DIA_PREFECTO + '</b></div>' +
+          '</div>' +
+          '<div class="flex flex-wrap justify-between items-center text-xs font-bold border-y border-slate-400 py-1 mb-1.5">' +
+            '<span>PREFECTO: <b>' + esc(pObj.nombreCompleto) + '</b></span>' +
+            '<span>Fecha: ________________________</span>' +
+            '<span>HEG - Hora de Entrada al Grupo</span>' +
+          '</div>' +
+          '<table class="w-full border-collapse text-xs"><thead><tr class="bg-slate-800 text-white">' +
+          '<th class="border border-slate-700 px-2 py-1.5 w-28">GRUPO / HORA</th>' +
+          pObj.grupos.map(function(g){ return '<th class="border border-slate-700 px-2 py-1.5 text-center">' + g + '</th>'; }).join('') +
+          '</tr></thead><tbody>';
+        for (var i = 0; i < 8; i++) {
+          if (i === 4) {
+            h += '<tr class="bg-amber-50/90"><td class="border border-slate-400 px-2 py-1 text-center font-black">9:40 a 10:00</td><td colspan="' + pObj.grupos.length + '" class="border border-slate-400 px-2 py-1 text-center font-black tracking-[0.25em]">D e s c a n s o</td></tr>';
+          }
+          var modRef = data.gruposMap[pObj.grupos[0]].porDia[DIA_PREFECTO][i];
+          h += '<tr><td class="border border-slate-400 px-2 py-1.5 text-center font-black bg-slate-50/80"><div>' + (i+1) + 'a</div><div class="text-[10px] text-slate-600">' + modRef.hora.replace(' - ', ' a ') + '</div></td>';
+          pObj.grupos.forEach(function(g) {
+            var sl = data.gruposMap[g].porDia[DIA_PREFECTO][i];
+            h += '<td class="border border-slate-400 px-2 py-1.5 text-center"><div class="font-black text-slate-900">' + esc(sl.matFull) + '</div><div class="text-[11px] font-semibold text-slate-700">' + esc(sl.docente) + '</div></td>';
+          });
+          h += '</tr>';
+        }
+        h += '<tr><td class="border border-slate-400 px-2 py-1.5 font-black text-center bg-slate-50/80">Asistencia</td>' +
+          pObj.grupos.map(function(){ return '<td class="border border-slate-400 px-2 py-1.5 text-center font-bold text-[11px]">Asistencia: ___/___ - __M__H<br>_____%</td>'; }).join('') +
+          '</tr></tbody></table>' +
+          '<div class="mt-2.5 text-xs font-bold text-slate-800">Observaciones: ___________________________________________________________________________________________</div>' +
+          '</div></div>';
+        cont.innerHTML = h;
+      }
+    }
+
+    function abrirModal(rowMat1, col1, docente, dia, mod, matAct, grpAct) {
+      if (!esAdmin()) return;
+      CELDA_EDIT = { rowMat1: rowMat1, col1: col1, docente: docente, dia: dia, mod: mod };
+      document.getElementById('modalInfo').innerHTML = 'Docente: <b>' + esc(docente) + '</b><br>Día y Módulo: <b>' + dia + ' · ' + mod + '° Hora</b>';
+      var mats = Object.keys(DATA_HORARIOS.mapaMaterias || {});
+      if (matAct && mats.indexOf(matAct) === -1) mats.unshift(matAct);
+      document.getElementById('selMat').innerHTML = '<option value="">— Libre / Sin asignar —</option>' +
+        mats.map(function(ab){ return '<option value="' + esc(ab) + '"' + (ab === matAct ? ' selected' : '') + '>' + esc(ab + ' (' + (DATA_HORARIOS.mapaMaterias[ab] || ab) + ')') + '</option>'; }).join('');
+      document.getElementById('selGrp').innerHTML = '<option value="">— Sin grupo —</option>' +
+        DATA_HORARIOS.listaGrupos.map(function(g){ return '<option value="' + g + '"' + (g === grpAct ? ' selected' : '') + '>' + g + '</option>'; }).join('');
+      document.getElementById('modalEditar').classList.remove('hidden');
+    }
+
+    function cerrarModal() {
+      document.getElementById('modalEditar').classList.add('hidden');
+      CELDA_EDIT = null;
+    }
+
+    function guardarEdicion() {
+      if (!CELDA_EDIT) return;
+      var btn = document.getElementById('btnGuardar');
+      btn.disabled = true; btn.textContent = 'Guardando y sincronizando...';
+      google.script.run
+        .withSuccessHandler(function(res) {
+          btn.disabled = false; btn.textContent = '💾 Guardar y Sincronizar';
+          if (!res || !res.exito) { alert(res && res.error ? res.error : 'No se pudo guardar.'); return; }
+          DATA_HORARIOS = res.horario;
+          cerrarModal();
+          renderTab();
+          alert('✅ Horario actualizado y propagado a: ' + (res.propagados || []).join(', '));
+        })
+        .withFailureHandler(function(err) {
+          btn.disabled = false; btn.textContent = '💾 Guardar y Sincronizar';
+          alert('Error: ' + (err && err.message ? err.message : err));
+        })
+        .guardarCeldaHorarioGeneral({
+          esAdmin: esAdmin(),
+          rowMat1: CELDA_EDIT.rowMat1,
+          col1: CELDA_EDIT.col1,
+          dia: CELDA_EDIT.dia,
+          mod: CELDA_EDIT.mod,
+          nuevaMateria: document.getElementById('selMat').value,
+          nuevoGrupo: document.getElementById('selGrp').value
+        });
+    }
+
+    function optimizarFormulasMaestro() {
+      if (!esAdmin()) return;
+      if (!confirm('¿Ampliar el rango de fórmulas de $76 a $120 en la pestaña "Horarios de Grupos" de Horario Ciclo Escolar 26 - 27?')) return;
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (!res || !res.exito) { alert(res && res.error ? res.error : 'Error al optimizar'); return; }
+          alert('✅ Fórmulas actualizadas en ' + res.actualizadas + ' celdas.');
+        })
+        .ampliarRangoFormulasHorarioMaestro({ esAdmin: true });
+    }
+
+    function salirDeHorarios() {
+      if (!confirm('¿Deseas salir del Centro de Horarios y volver a Prefectura?')) return;
+      var ret = RETURN_URL_SERVIDOR || '';
+      try {
+        var p = new URLSearchParams(window.location.search);
+        if (p.get('returnUrl')) ret = p.get('returnUrl');
+      } catch (e) {}
+      try { window.close(); } catch (e) {}
+      if (ret && ret.indexOf('http') === 0) {
+        var a = document.createElement('a');
+        a.href = ret; a.target = '_top'; a.rel = 'noopener';
+        document.body.appendChild(a); a.click();
+        return;
+      }
+      if (window.history.length > 1) { try { window.history.back(); } catch (e) {} }
+    }
+
+    (function init() {
+      var logo = document.getElementById('headerLogoEST30');
+      if (logo) logo.innerHTML = SVG_ESCUDO_EST30;
+      cargarHorarios(false);
+    })();
+  </script>
+</body>
+</html>

@@ -126,13 +126,36 @@
   </div>
 
   <script>
-    var SVG_ESCUDO_EST30 = '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">' +
-      '<circle cx="60" cy="60" r="54" fill="#ffffff" stroke="#7f2f3c" stroke-width="6"/>' +
-      '<circle cx="60" cy="60" r="44" fill="none" stroke="#d97706" stroke-width="2.5" stroke-dasharray="4 3"/>' +
-      '<path d="M60 18 L66 28 L78 26 L75 38 L86 44 L77 54 L83 65 L71 68 L71 80 L60 76 L49 80 L49 68 L37 65 L43 54 L34 44 L45 38 L42 26 L54 28 Z" fill="none" stroke="#7f2f3c" stroke-width="3.5"/>' +
-      '<text x="60" y="57" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="16" fill="#7f2f3c">EST</text>' +
-      '<text x="60" y="73" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="15" fill="#0f172a">30</text>' +
+    var SVG_ESCUDO_EST30 = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="55 60 390 390" preserveAspectRatio="xMidYMid meet">' +
+      '<defs><pattern id="rayadoGuindaEST30" width="6.5" height="10" patternUnits="userSpaceOnUse"><line x1="3.2" y1="0" x2="3.2" y2="10" stroke="#8C3542" stroke-width="2.1"/></pattern></defs>' +
+      '<polygon points="222,70 278,70 284,118 326,135 364,102 402,140 369,178 386,220 434,226 434,282 386,288 369,330 402,368 364,406 326,373 284,390 278,438 222,438 216,390 174,373 136,406 98,368 131,330 114,288 66,282 66,226 114,220 131,178 98,140 136,102 174,135 216,118" fill="url(#rayadoGuindaEST30)" stroke="#8C3542" stroke-width="3.5" stroke-linejoin="round"/>' +
+      '<polygon points="250,152 335,200 335,308 250,356 165,308 165,200" fill="#ffffff" stroke="#8C3542" stroke-width="3.5"/>' +
+      '<polygon points="203,126 297,126 306,166 194,166" fill="#ffffff" stroke="#8C3542" stroke-width="3"/>' +
+      '<text x="250" y="156" font-family="Arial, sans-serif" font-size="27" font-weight="bold" fill="#8C3542" text-anchor="middle">DGEST</text>' +
+      '<polygon points="140,298 154,298 165,318 232,362 232,380 152,326" fill="#ffffff" stroke="#8C3542" stroke-width="2.5"/>' +
+      '<polygon points="360,298 346,298 335,318 268,362 268,380 348,326" fill="#ffffff" stroke="#8C3542" stroke-width="2.5"/>' +
+      '<ellipse cx="235" cy="197" rx="8.5" ry="13.5" transform="rotate(15 235 197)" fill="#8C3542"/>' +
+      '<path d="M 244,226 L 228,215 L 207,252 L 240,252 L 240,322 L 208,322 L 208,292 L 232,292" fill="none" stroke="#8C3542" stroke-width="8" stroke-linecap="square"/>' +
+      '<line x1="208" y1="307" x2="225" y2="307" stroke="#8C3542" stroke-width="6"/>' +
+      '<line x1="227" y1="268" x2="278" y2="268" stroke="#8C3542" stroke-width="8"/>' +
+      '<line x1="253" y1="268" x2="253" y2="325" stroke="#8C3542" stroke-width="8"/>' +
+      '<text x="285" y="322" font-family="Arial, sans-serif" font-size="60" font-weight="bold" fill="#8C3542" text-anchor="middle">30</text>' +
       '</svg>';
+
+    function aplicarFaviconEST30() {
+      try {
+        var svgFav = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="55 60 390 390"><rect x="55" y="60" width="390" height="390" rx="64" fill="#ffffff"/>' +
+          SVG_ESCUDO_EST30.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '') + '</svg>';
+        var uri = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgFav)));
+        var link = document.querySelector("link[rel~='icon']");
+        if (!link) {
+          link = document.createElement('link');
+          link.rel = 'icon';
+          document.head.appendChild(link);
+        }
+        link.href = uri;
+      } catch (e) {}
+    }
 
     var DATA_HORARIOS = null;
     var TAB_ACTIVA = 'general';
@@ -227,41 +250,76 @@
       if (TAB_ACTIVA === 'general') {
         ctrl.innerHTML =
           '<div class="flex items-center gap-1.5 flex-wrap"><span class="text-xs font-black text-slate-700">Día:</span>' +
+          '<button type="button" onclick="DIA_GENERAL=\'TODOS\';renderTab()" class="px-2.5 py-1 rounded-lg text-xs font-black border ' + (DIA_GENERAL === 'TODOS' ? 'bg-[#7f2f3c] text-white border-[#7f2f3c]' : 'bg-white text-slate-700 border-slate-300') + '">Todos (Lun–Vie)</button>' +
           dias.map(function(d) {
             var a = d === DIA_GENERAL;
             return '<button type="button" onclick="DIA_GENERAL=\'' + d + '\';renderTab()" class="px-2.5 py-1 rounded-lg text-xs font-bold border ' + (a ? 'bg-slate-800 text-amber-300 border-slate-800' : 'bg-white text-slate-700 border-slate-300') + '">' + d + '</button>';
           }).join('') + '</div>' +
-          '<input type="text" value="' + esc(BUSQUEDA_GENERAL) + '" oninput="BUSQUEDA_GENERAL=this.value;renderTab()" placeholder="Buscar maestro, materia o grupo..." class="ml-auto border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold bg-white min-w-[220px]">' +
-          (admin ? '<span class="text-[11px] font-bold text-emerald-700">💡 Haz clic en cualquier celda para editar y propagar cambios</span>' : '');
+          '<input type="text" value="' + esc(BUSQUEDA_GENERAL) + '" oninput="BUSQUEDA_GENERAL=this.value;renderTab()" placeholder="Buscar maestro, materia o grupo..." class="ml-auto border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold bg-white min-w-[200px]">' +
+          '<button type="button" onclick="window.print()" class="bg-[#7f2f3c] hover:bg-[#5c1f29] text-white text-xs font-black px-3 py-1.5 rounded-xl shadow">🖨️ Imprimir</button>' +
+          (admin ? '<span class="w-full text-[11px] font-bold text-emerald-700">💡 Haz clic en cualquier celda para editar y propagar cambios</span>' : '');
 
         var q = BUSQUEDA_GENERAL.toLowerCase().trim();
         var lista = data.docentes.filter(function(doc) {
           if (!q) return true;
           if (doc.nombre.toLowerCase().indexOf(q) !== -1) return true;
-          return (doc.porDia[DIA_GENERAL] || []).some(function(m){ return (m.mat + ' ' + m.matFull + ' ' + m.grp).toLowerCase().indexOf(q) !== -1; });
+          var checkDias = DIA_GENERAL === 'TODOS' ? dias : [DIA_GENERAL];
+          return checkDias.some(function(dn){
+            return (doc.porDia[dn] || []).some(function(m){ return (m.mat + ' ' + m.matFull + ' ' + m.grp).toLowerCase().indexOf(q) !== -1; });
+          });
         });
 
-        var modsHdr = (data.docentes[0] && data.docentes[0].porDia[DIA_GENERAL]) || [];
-        var h = '<div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-x-auto"><table class="w-full border-collapse text-xs"><thead><tr class="bg-slate-800 text-white">' +
-          '<th class="border border-slate-700 px-2 py-2 text-center w-10">N°</th>' +
-          '<th class="border border-slate-700 px-2.5 py-2 text-left min-w-[200px]">Nombre</th>' +
-          modsHdr.map(function(m){ return '<th class="border border-slate-700 px-1.5 py-1.5 text-center min-w-[82px]"><div>' + m.mod + '°</div><div class="text-[10px] font-normal text-amber-300">' + m.hora + '</div></th>'; }).join('') +
-          '</tr></thead><tbody>';
+        var diasMostrar = DIA_GENERAL === 'TODOS' ? dias : [DIA_GENERAL];
+        var hdrSheet =
+          '<div class="hoja-impresa"><div class="watermark-bg">' + SVG_ESCUDO_EST30 + '</div><div class="hoja-contenido">' +
+          '<div class="text-center mb-2.5 border-b-2 border-slate-800 pb-1.5">' +
+            '<div class="text-sm sm:text-base font-black text-slate-900">Escuela Secundaria Técnica N° 30</div>' +
+            '<div class="text-xs sm:text-sm font-black text-[#7f2f3c]">"José María Parás"</div>' +
+            '<div class="text-xs font-bold text-slate-700">Ciclo Escolar 2026 - 2027 · Horario General' + (DIA_GENERAL === 'TODOS' ? ' (Lunes a Viernes)' : ' (' + DIA_GENERAL + ')') + '</div>' +
+          '</div>';
 
-        lista.forEach(function(doc, idx) {
-          h += '<tr class="' + (idx % 2 === 0 ? 'bg-white' : 'bg-slate-50') + '">' +
-            '<td class="border border-slate-200 px-2 py-1.5 text-center font-bold text-slate-500">' + esc(doc.num) + '</td>' +
-            '<td class="border border-slate-200 px-2.5 py-1.5 font-extrabold text-slate-800">' + esc(doc.nombre) + ' <span class="text-[10px] text-slate-400">(' + doc.totalHoras + 'h)</span></td>';
-          (doc.porDia[DIA_GENERAL] || []).forEach(function(m) {
-            var clk = admin ? ' onclick="abrirModal(' + doc.rowMat1 + ',' + m.col1 + ',\'' + esc(doc.nombre).replace(/'/g,"\\'") + '\',\'' + DIA_GENERAL + '\',' + m.mod + ',\'' + esc(m.mat).replace(/'/g,"\\'") + '\',\'' + esc(m.grp).replace(/'/g,"\\'") + '\')"' : '';
-            var cls = admin ? ' cursor-pointer hover:bg-amber-100 transition' : '';
-            h += (m.mat || m.grp)
-              ? '<td' + clk + ' class="border border-slate-200 px-1.5 py-1 text-center' + cls + '"><div class="font-black text-[#7f2f3c]">' + esc(m.mat) + '</div><div class="text-[11px] font-bold text-slate-700">' + esc(m.grp) + '</div></td>'
-              : '<td' + clk + ' class="border border-slate-200 px-1.5 py-1 text-center text-slate-300' + cls + '">—</td>';
+        var h = hdrSheet + '<div class="overflow-x-auto"><table class="w-full border-collapse ' + (DIA_GENERAL === 'TODOS' ? 'text-[10px]' : 'text-xs') + '"><thead>';
+        if (DIA_GENERAL === 'TODOS') {
+          h += '<tr class="bg-slate-200 text-slate-900 font-black">' +
+            '<th rowspan="2" class="border border-slate-400 px-1.5 py-1 text-center w-8 bg-slate-800 text-white">N°</th>' +
+            '<th rowspan="2" class="border border-slate-400 px-2 py-1 text-left min-w-[155px] bg-slate-800 text-white">Nombre</th>' +
+            diasMostrar.map(function(dn){ return '<th colspan="8" class="border border-slate-400 px-1 py-1 text-center uppercase tracking-wide">' + dn + '</th>'; }).join('') +
+            '<th rowspan="2" class="border border-slate-400 px-1.5 py-1 text-center bg-slate-800 text-white">Hrs</th>' +
+            '</tr><tr class="bg-slate-800 text-white">';
+          diasMostrar.forEach(function(dn) {
+            var modsHdr = (data.docentes[0] && data.docentes[0].porDia[dn]) || [];
+            modsHdr.forEach(function(m) {
+              h += '<th class="border border-slate-600 px-1 py-1 text-center min-w-[38px]"><div>' + m.mod + '°</div><div class="text-[8px] font-normal text-amber-300">' + m.hora.replace(' - ', '<br>') + '</div></th>';
+            });
           });
           h += '</tr>';
+        } else {
+          var modsHdr = (data.docentes[0] && data.docentes[0].porDia[DIA_GENERAL]) || [];
+          h += '<tr class="bg-slate-800 text-white">' +
+            '<th class="border border-slate-700 px-2 py-2 text-center w-10">N°</th>' +
+            '<th class="border border-slate-700 px-2.5 py-2 text-left min-w-[200px]">Nombre</th>' +
+            modsHdr.map(function(m){ return '<th class="border border-slate-700 px-1.5 py-1.5 text-center min-w-[82px]"><div>' + m.mod + '°</div><div class="text-[10px] font-normal text-amber-300">' + m.hora + '</div></th>'; }).join('') +
+            '<th class="border border-slate-700 px-2 py-2 text-center w-12">Hrs</th>' +
+            '</tr>';
+        }
+        h += '</thead><tbody>';
+
+        lista.forEach(function(doc, idx) {
+          h += '<tr class="' + (idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/90') + '">' +
+            '<td class="border border-slate-300 px-1.5 py-1 text-center font-bold text-slate-600">' + esc(doc.num) + '</td>' +
+            '<td class="border border-slate-300 px-2 py-1 font-extrabold text-slate-900">' + esc(doc.nombre) + '</td>';
+          diasMostrar.forEach(function(dn) {
+            (doc.porDia[dn] || []).forEach(function(m) {
+              var clk = admin ? ' onclick="abrirModal(' + doc.rowMat1 + ',' + m.col1 + ',\'' + esc(doc.nombre).replace(/'/g,"\\'") + '\',\'' + dn + '\',' + m.mod + ',\'' + esc(m.mat).replace(/'/g,"\\'") + '\',\'' + esc(m.grp).replace(/'/g,"\\'") + '\')"' : '';
+              var cls = admin ? ' cursor-pointer hover:bg-amber-100 transition' : '';
+              h += (m.mat || m.grp)
+                ? '<td' + clk + ' class="border border-slate-300 px-1 py-0.5 text-center leading-tight' + cls + '"><div class="font-black text-[#7f2f3c]">' + esc(m.mat) + '</div><div class="font-bold text-slate-800">' + esc(m.grp) + '</div></td>'
+                : '<td' + clk + ' class="border border-slate-300 px-1 py-0.5 text-center text-slate-300' + cls + '">—</td>';
+            });
+          });
+          h += '<td class="border border-slate-300 px-1.5 py-1 text-center font-black text-slate-900 bg-slate-100">' + doc.totalHoras + '</td></tr>';
         });
-        h += '</tbody></table></div>';
+        h += '</tbody></table></div></div></div>';
         cont.innerHTML = h;
         return;
       }
@@ -470,6 +528,7 @@
     }
 
     (function init() {
+      aplicarFaviconEST30();
       var logo = document.getElementById('headerLogoEST30');
       if (logo) logo.innerHTML = SVG_ESCUDO_EST30;
       cargarHorarios(false);

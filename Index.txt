@@ -35,6 +35,8 @@
       position: relative;
       z-index: 1;
     }
+    .tabla-horario-pro td { height: 42px; vertical-align: middle; }
+    .tabla-horario-pro th { vertical-align: middle; }
     @page { size: letter portrait; margin: 8mm 10mm; }
     @media print {
       .no-print { display: none !important; }
@@ -57,7 +59,7 @@
 
   <!-- ENCABEZADO INSTITUCIONAL EST-30 -->
   <header class="no-print bg-gradient-to-r from-[#7f2f3c] via-[#651d2a] to-[#0f172a] text-white shadow-lg sticky top-0 z-40">
-    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+    <div class="w-full max-w-[99%] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
       <div class="flex items-center gap-3">
         <div id="headerLogoEST30" class="w-11 h-11 rounded-xl bg-white p-1 shadow shrink-0 flex items-center justify-center"></div>
         <div>
@@ -81,7 +83,7 @@
     </div>
 
     <!-- BARRA DE PESTAÑAS -->
-    <div class="max-w-7xl mx-auto px-3 sm:px-5 flex flex-wrap gap-1.5 pb-2">
+    <div class="w-full max-w-[99%] mx-auto px-3 sm:px-5 flex flex-wrap gap-1.5 pb-2">
       <button type="button" id="tabBtn-general" onclick="cambiarTab('general')" class="px-3.5 py-1.5 rounded-xl text-xs font-black bg-amber-400 text-slate-950 shadow">📋 Horario General</button>
       <button type="button" id="tabBtn-profes" onclick="cambiarTab('profes')" class="px-3.5 py-1.5 rounded-xl text-xs font-black bg-white/15 text-white hover:bg-white/25">👨‍🏫 Horario por Profes</button>
       <button type="button" id="tabBtn-grupos" onclick="cambiarTab('grupos')" class="px-3.5 py-1.5 rounded-xl text-xs font-black bg-white/15 text-white hover:bg-white/25">🎓 Horario por Grupo</button>
@@ -89,7 +91,7 @@
     </div>
   </header>
 
-  <main class="max-w-7xl mx-auto p-3 sm:p-5 space-y-3">
+  <main class="w-full max-w-[99%] mx-auto p-2 sm:p-4 space-y-3">
     <div id="alertaEstado" class="no-print hidden rounded-xl p-2.5 text-xs font-bold border"></div>
     <div id="barraControles" class="no-print bg-white rounded-2xl border border-slate-200 shadow-xs p-3 flex flex-wrap items-center gap-2.5"></div>
     <div id="contenedorPrincipal" class="overflow-x-auto">
@@ -272,24 +274,28 @@
         var diasMostrar = DIA_GENERAL === 'TODOS' ? dias : [DIA_GENERAL];
         var hdrSheet =
           '<div class="hoja-impresa"><div class="watermark-bg">' + SVG_ESCUDO_EST30 + '</div><div class="hoja-contenido">' +
-          '<div class="text-center mb-2.5 border-b-2 border-slate-800 pb-1.5">' +
-            '<div class="text-sm sm:text-base font-black text-slate-900">Escuela Secundaria Técnica N° 30</div>' +
-            '<div class="text-xs sm:text-sm font-black text-[#7f2f3c]">"José María Parás"</div>' +
-            '<div class="text-xs font-bold text-slate-700">Ciclo Escolar 2026 - 2027 · Horario General' + (DIA_GENERAL === 'TODOS' ? ' (Lunes a Viernes)' : ' (' + DIA_GENERAL + ')') + '</div>' +
+          '<div class="flex items-center justify-between gap-3 mb-2.5 border-b-2 border-slate-800 pb-2">' +
+            '<div class="w-12 h-12 shrink-0">' + SVG_ESCUDO_EST30 + '</div>' +
+            '<div class="flex-1 text-center">' +
+              '<div class="text-sm sm:text-base font-black text-slate-900">Escuela Secundaria Técnica N° 30</div>' +
+              '<div class="text-xs sm:text-sm font-black text-[#7f2f3c]">"José María Parás"</div>' +
+              '<div class="text-xs font-bold text-slate-700">Ciclo Escolar 2026 - 2027 · Horario General' + (DIA_GENERAL === 'TODOS' ? ' (Lunes a Viernes)' : ' (' + DIA_GENERAL + ')') + '</div>' +
+            '</div>' +
+            '<div class="w-12 shrink-0 hidden sm:block"></div>' +
           '</div>';
 
-        var h = hdrSheet + '<div class="overflow-x-auto"><table class="w-full border-collapse ' + (DIA_GENERAL === 'TODOS' ? 'text-[10px]' : 'text-xs') + '"><thead>';
+        var h = hdrSheet + '<div class="overflow-x-auto"><table class="w-full border-collapse tabla-horario-pro ' + (DIA_GENERAL === 'TODOS' ? 'text-[9.5px]' : 'text-xs') + '"><thead>';
         if (DIA_GENERAL === 'TODOS') {
           h += '<tr class="bg-slate-200 text-slate-900 font-black">' +
-            '<th rowspan="2" class="border border-slate-400 px-1.5 py-1 text-center w-8 bg-slate-800 text-white">N°</th>' +
-            '<th rowspan="2" class="border border-slate-400 px-2 py-1 text-left min-w-[155px] bg-slate-800 text-white">Nombre</th>' +
+            '<th rowspan="2" class="border border-slate-400 px-1 py-1 text-center w-7 bg-slate-800 text-white">N°</th>' +
+            '<th rowspan="2" class="border border-slate-400 px-1.5 py-1 text-left min-w-[140px] bg-slate-800 text-white">Nombre</th>' +
             diasMostrar.map(function(dn){ return '<th colspan="8" class="border border-slate-400 px-1 py-1 text-center uppercase tracking-wide">' + dn + '</th>'; }).join('') +
-            '<th rowspan="2" class="border border-slate-400 px-1.5 py-1 text-center bg-slate-800 text-white">Hrs</th>' +
+            '<th rowspan="2" class="border border-slate-400 px-1 py-1 text-center w-8 bg-slate-800 text-white">Hrs</th>' +
             '</tr><tr class="bg-slate-800 text-white">';
           diasMostrar.forEach(function(dn) {
             var modsHdr = (data.docentes[0] && data.docentes[0].porDia[dn]) || [];
             modsHdr.forEach(function(m) {
-              h += '<th class="border border-slate-600 px-1 py-1 text-center min-w-[38px]"><div>' + m.mod + '°</div><div class="text-[8px] font-normal text-amber-300">' + m.hora.replace(' - ', '<br>') + '</div></th>';
+              h += '<th class="border border-slate-600 px-0.5 py-1 text-center min-w-[26px]"><div>' + m.mod + '°</div><div class="text-[7.5px] font-normal text-amber-300 leading-tight">' + m.hora.replace(' - ', '<br>') + '</div></th>';
             });
           });
           h += '</tr>';
@@ -298,7 +304,7 @@
           h += '<tr class="bg-slate-800 text-white">' +
             '<th class="border border-slate-700 px-2 py-2 text-center w-10">N°</th>' +
             '<th class="border border-slate-700 px-2.5 py-2 text-left min-w-[200px]">Nombre</th>' +
-            modsHdr.map(function(m){ return '<th class="border border-slate-700 px-1.5 py-1.5 text-center min-w-[82px]"><div>' + m.mod + '°</div><div class="text-[10px] font-normal text-amber-300">' + m.hora + '</div></th>'; }).join('') +
+            modsHdr.map(function(m){ return '<th class="border border-slate-700 px-1.5 py-1.5 text-center w-[86px] min-w-[82px]"><div>' + m.mod + '°</div><div class="text-[10px] font-normal text-amber-300">' + m.hora + '</div></th>'; }).join('') +
             '<th class="border border-slate-700 px-2 py-2 text-center w-12">Hrs</th>' +
             '</tr>';
         }
@@ -313,8 +319,8 @@
               var clk = admin ? ' onclick="abrirModal(' + doc.rowMat1 + ',' + m.col1 + ',\'' + esc(doc.nombre).replace(/'/g,"\\'") + '\',\'' + dn + '\',' + m.mod + ',\'' + esc(m.mat).replace(/'/g,"\\'") + '\',\'' + esc(m.grp).replace(/'/g,"\\'") + '\')"' : '';
               var cls = admin ? ' cursor-pointer hover:bg-amber-100 transition' : '';
               h += (m.mat || m.grp)
-                ? '<td' + clk + ' class="border border-slate-300 px-1 py-0.5 text-center leading-tight' + cls + '"><div class="font-black text-[#7f2f3c]">' + esc(m.mat) + '</div><div class="font-bold text-slate-800">' + esc(m.grp) + '</div></td>'
-                : '<td' + clk + ' class="border border-slate-300 px-1 py-0.5 text-center text-slate-300' + cls + '">—</td>';
+                ? '<td' + clk + ' class="border border-slate-300 px-1 py-1 text-center leading-tight' + cls + '"><div class="font-black text-[#7f2f3c]">' + esc(m.mat) + '</div><div class="font-bold text-slate-800">' + esc(m.grp) + '</div></td>'
+                : '<td' + clk + ' class="border border-slate-300 px-1 py-1 text-center leading-tight text-slate-300' + cls + '"><div class="leading-tight text-slate-300">—<br><span class="text-[9px]">&nbsp;</span></div></td>';
             });
           });
           h += '<td class="border border-slate-300 px-1.5 py-1 text-center font-black text-slate-900 bg-slate-100">' + doc.totalHoras + '</td></tr>';

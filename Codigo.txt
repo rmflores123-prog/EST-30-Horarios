@@ -41,6 +41,7 @@ function doGet(e) {
   tpl.RETURN_URL_INICIAL = (e && e.parameter && e.parameter.returnUrl) ? String(e.parameter.returnUrl) : "";
   return tpl.evaluate()
     .setTitle("EST-30 · Centro de Horarios Escolares")
+    .setFaviconUrl("https://raw.githubusercontent.com/rmflores123-prog/EST-30-Horarios/main/favicon-est30.png")
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
     .addMetaTag("viewport", "width=device-width, initial-scale=1");
 }

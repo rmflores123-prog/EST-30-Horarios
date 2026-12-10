@@ -148,7 +148,8 @@ function obtenerHorarioGeneralCompleto() {
         porDia[d.nombre] = mods;
       });
       const resumen = Object.keys(resumenMap).map(mat => ({ materia: mat, docente: resumenMap[mat] }));
-      gruposMap[g] = { grupo: g, prefecto: RESPONSABLES_GRUPO[g] || "", porDia: porDia, resumen: resumen };
+      const asesor = resumenMap["Tutoría"] || resumenMap["Tutoria"] || "Por asignar";
+      gruposMap[g] = { grupo: g, prefecto: RESPONSABLES_GRUPO[g] || "", asesor: asesor, porDia: porDia, resumen: resumen };
     });
 
     const prefectos = [

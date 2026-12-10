@@ -147,6 +147,82 @@
       '<text x="285" y="322" font-family="Arial, sans-serif" font-size="60" font-weight="bold" fill="#8C3542" text-anchor="middle">30</text>' +
       '</svg>';
 
+    var SVG_SE_NL = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 650 260" preserveAspectRatio="xMidYMid meet">' +
+      '<text x="18" y="68" font-family="Arial, Helvetica, sans-serif" font-size="64" font-weight="900" fill="#1e293b" letter-spacing="2">NL</text>' +
+      '<polygon points="126,68 126,22 152,42 174,20 196,42 222,22 222,68" fill="#475569"/>' +
+      '<path d="M 18,82 L 222,82 L 222,192 C 222,226 168,234 120,252 C 72,234 18,226 18,192 Z" fill="#1e293b"/>' +
+      '<polygon points="96,118 96,100 110,110 120,98 130,110 144,100 144,118" fill="#ffffff"/>' +
+      '<path d="M 148,128 L 106,128 C 84,128 72,142 72,162 L 72,198 L 116,226 L 150,200 C 158,194 158,182 148,174 L 136,164 L 158,164 L 166,156 L 166,138 L 142,130 Z" fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="M 138,132 L 118,152 L 118,166 L 146,188" fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<text x="255" y="130" font-family="Arial, Helvetica, sans-serif" font-size="56" font-weight="900" fill="#1e293b" letter-spacing="1.5">EDUCACIÓN</text>' +
+      '<polygon points="257,146 298,146 292,158 251,158" fill="#475569"/>' +
+      '<text x="255" y="185" font-family="Arial, Helvetica, sans-serif" font-size="18.5" font-weight="800" fill="#334155" letter-spacing="2.5">GABINETE DE IGUALDAD</text>' +
+      '<text x="255" y="210" font-family="Arial, Helvetica, sans-serif" font-size="18.5" font-weight="800" fill="#334155" letter-spacing="2.5">PARA TODAS LAS PERSONAS</text>' +
+      '</svg>';
+
+    var SVG_NL_LEON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 190" preserveAspectRatio="xMidYMid meet">' +
+      '<path d="M 55,20 L 155,20 L 155,95 C 155,130 105,148 105,148 C 105,148 55,130 55,95 Z" fill="none" stroke="#334155" stroke-width="5"/>' +
+      '<line x1="105" y1="20" x2="105" y2="146" stroke="#334155" stroke-width="2.5"/>' +
+      '<line x1="55" y1="78" x2="155" y2="78" stroke="#334155" stroke-width="2.5"/>' +
+      '<circle cx="105" cy="78" r="14" fill="#ffffff" stroke="#334155" stroke-width="3"/>' +
+      '<text x="105" y="168" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="900" fill="#0f172a" text-anchor="middle">NUEVO</text>' +
+      '<text x="105" y="184" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="800" fill="#334155" text-anchor="middle">NUEVO LEÓN</text>' +
+      '</svg>';
+
+    function obtenerEstadoHorarioActualEST30() {
+      var diaNombre = null;
+      var mins = -1;
+      try {
+        var fmt = new Intl.DateTimeFormat('en-US', {
+          timeZone: 'America/Monterrey',
+          weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false
+        });
+        var parts = fmt.formatToParts(new Date());
+        var wd = '', hh = 0, mm = 0;
+        parts.forEach(function(p) {
+          if (p.type === 'weekday') wd = p.value;
+          if (p.type === 'hour') hh = parseInt(p.value, 10) || 0;
+          if (p.type === 'minute') mm = parseInt(p.value, 10) || 0;
+        });
+        var mapWd = { Mon: 'Lunes', Tue: 'Martes', Wed: 'Miércoles', Thu: 'Jueves', Fri: 'Viernes' };
+        diaNombre = mapWd[wd] || null;
+        if (hh === 24) hh = 0;
+        mins = hh * 60 + mm;
+      } catch (e) {
+        var d = new Date();
+        var mapD = { 1: 'Lunes', 2: 'Martes', 3: 'Miércoles', 4: 'Jueves', 5: 'Viernes' };
+        diaNombre = mapD[d.getDay()] || null;
+        mins = d.getHours() * 60 + d.getMinutes();
+      }
+      var modActual = null;
+      if (diaNombre && mins >= 0) {
+        var rangos = [
+          { mod: 1, ini: 7*60, fin: 7*60+40 },
+          { mod: 2, ini: 7*60+40, fin: 8*60+20 },
+          { mod: 3, ini: 8*60+20, fin: 9*60 },
+          { mod: 4, ini: 9*60, fin: 9*60+40 },
+          { mod: 5, ini: 10*60, fin: 10*60+40 },
+          { mod: 6, ini: 10*60+40, fin: 11*60+20 },
+          { mod: 7, ini: 11*60+20, fin: 12*60 },
+          { mod: 8, ini: 12*60, fin: 12*60+40 }
+        ];
+        for (var i = 0; i < rangos.length; i++) {
+          if (mins >= rangos[i].ini && mins < rangos[i].fin) {
+            modActual = rangos[i].mod;
+            break;
+          }
+        }
+      }
+      return { diaNombre: diaNombre, modActual: modActual };
+    }
+
+    function obtenerFechaTextoHoyEST30(diaPrefecto) {
+      var meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+      var d = new Date();
+      var dd = String(d.getDate()).padStart(2, '0');
+      return (diaPrefecto ? diaPrefecto.toLowerCase() + ' ' : '') + dd + ' de ' + meses[d.getMonth()] + ' del ' + d.getFullYear();
+    }
+
     function aplicarFaviconEST30() {
       try {
         var svgFav = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="55 60 390 390"><rect x="55" y="60" width="390" height="390" rx="64" fill="#ffffff"/>' +
@@ -287,6 +363,8 @@
             '</div>';
         }
 
+        var estAhora = obtenerEstadoHorarioActualEST30();
+
         function mkTablaGeneral(subLista, subDias, incluirHrs, esPrint4) {
           var tblCls = esPrint4 ? 'tabla-print-4 text-[9px]' : ('tabla-horario-pro ' + (DIA_GENERAL === 'TODOS' ? 'text-[9.5px]' : 'text-xs'));
           var out = '<div class="overflow-x-auto"><table class="w-full border-collapse ' + tblCls + '"><thead>';
@@ -294,22 +372,36 @@
             out += '<tr class="bg-slate-200 text-slate-900 font-black">' +
               '<th rowspan="2" class="border border-slate-400 px-1 py-1 text-center w-7 bg-slate-800 text-white">N°</th>' +
               '<th rowspan="2" class="border border-slate-400 px-1.5 py-1 text-left ' + (esPrint4 ? 'w-[145px] min-w-[145px]' : 'min-w-[140px]') + ' bg-slate-800 text-white">Nombre</th>' +
-              subDias.map(function(dn){ return '<th colspan="8" class="border border-slate-400 px-1 py-1 text-center uppercase tracking-wide">' + dn + '</th>'; }).join('') +
+              subDias.map(function(dn){
+                var esDiaHoy = (!esPrint4 && estAhora.diaNombre === dn);
+                var clsDia = esDiaHoy ? 'bg-amber-400 text-slate-950 ring-2 ring-inset ring-amber-600' : '';
+                return '<th colspan="8" class="border border-slate-400 px-1 py-1 text-center uppercase tracking-wide ' + clsDia + '">' + dn + (esDiaHoy ? ' · HOY' : '') + '</th>';
+              }).join('') +
               (incluirHrs ? '<th rowspan="2" class="border border-slate-400 px-1 py-1 text-center w-8 bg-slate-800 text-white">Hrs</th>' : '') +
               '</tr><tr class="bg-slate-800 text-white">';
             subDias.forEach(function(dn) {
               var modsHdr = (data.docentes[0] && data.docentes[0].porDia[dn]) || [];
               modsHdr.forEach(function(m) {
-                out += '<th class="border border-slate-600 px-0.5 py-1 text-center ' + (esPrint4 ? 'min-w-[24px]' : 'min-w-[26px]') + '"><div>' + m.mod + '°</div><div class="text-[7px] font-normal text-amber-300 leading-tight">' + m.hora.replace(' - ', '<br>') + '</div></th>';
+                var esHoraHoy = (!esPrint4 && estAhora.diaNombre === dn && estAhora.modActual === m.mod);
+                var esDiaHoy = (!esPrint4 && estAhora.diaNombre === dn);
+                var clsMod = esHoraHoy ? 'bg-amber-400 text-slate-950 font-black' : (esDiaHoy ? 'bg-slate-700 text-amber-200' : '');
+                var clsHora = esHoraHoy ? 'text-slate-900 font-bold' : 'text-amber-300 font-normal';
+                out += '<th class="border border-slate-600 px-0.5 py-1 text-center ' + (esPrint4 ? 'min-w-[24px]' : 'min-w-[26px]') + ' ' + clsMod + '"><div>' + m.mod + '°</div><div class="text-[7px] leading-tight ' + clsHora + '">' + m.hora.replace(' - ', '<br>') + '</div></th>';
               });
             });
             out += '</tr>';
           } else {
-            var modsHdr = (data.docentes[0] && data.docentes[0].porDia[subDias[0]]) || [];
+            var diaUnico = subDias[0];
+            var modsHdr = (data.docentes[0] && data.docentes[0].porDia[diaUnico]) || [];
             out += '<tr class="bg-slate-800 text-white">' +
               '<th class="border border-slate-700 px-2 py-2 text-center w-10">N°</th>' +
               '<th class="border border-slate-700 px-2.5 py-2 text-left w-[220px] max-w-[240px]">Nombre</th>' +
-              modsHdr.map(function(m){ return '<th class="border border-slate-700 px-1.5 py-1.5 text-center min-w-[78px]"><div>' + m.mod + '°</div><div class="text-[10px] font-normal text-amber-300">' + m.hora + '</div></th>'; }).join('') +
+              modsHdr.map(function(m){
+                var esHoraHoy = (!esPrint4 && estAhora.diaNombre === diaUnico && estAhora.modActual === m.mod);
+                var clsMod = esHoraHoy ? 'bg-amber-400 text-slate-950 font-black' : '';
+                var clsHora = esHoraHoy ? 'text-slate-900 font-bold' : 'text-amber-300 font-normal';
+                return '<th class="border border-slate-700 px-1.5 py-1.5 text-center min-w-[78px] ' + clsMod + '"><div>' + m.mod + '°</div><div class="text-[10px] ' + clsHora + '">' + m.hora + '</div></th>';
+              }).join('') +
               '<th class="border border-slate-700 px-2 py-2 text-center w-12">Hrs</th>' +
               '</tr>';
           }
@@ -322,13 +414,19 @@
               (doc.porDia[dn] || []).forEach(function(m) {
                 var clk = (!esPrint4 && admin) ? ' onclick="abrirModal(' + doc.rowMat1 + ',' + m.col1 + ',\'' + esc(doc.nombre).replace(/'/g,"\\'") + '\',\'' + dn + '\',' + m.mod + ',\'' + esc(m.mat).replace(/'/g,"\\'") + '\',\'' + esc(m.grp).replace(/'/g,"\\'") + '\')"' : '';
                 var cls = (!esPrint4 && admin) ? ' cursor-pointer hover:bg-amber-100 transition' : '';
+                var esCeldaHoraHoy = (!esPrint4 && estAhora.diaNombre === dn && estAhora.modActual === m.mod);
+                var esCeldaDiaHoy = (!esPrint4 && subDias.length > 1 && estAhora.diaNombre === dn && !esCeldaHoraHoy);
+                var bgLive = esCeldaHoraHoy ? ' bg-amber-100/85 ring-1 ring-inset ring-amber-300' : (esCeldaDiaHoy ? ' bg-amber-50/35' : '');
                 out += (m.mat || m.grp)
-                  ? '<td' + clk + ' class="border border-slate-300 px-1 py-1 text-center leading-tight' + cls + '"><div class="font-black text-[#7f2f3c]">' + esc(m.mat) + '</div><div class="font-bold text-slate-800">' + esc(m.grp) + '</div></td>'
-                  : '<td' + clk + ' class="border border-slate-300 px-1 py-1 text-center leading-tight text-slate-300' + cls + '"><div class="leading-tight text-slate-300">—<br><span class="text-[8px]">&nbsp;</span></div></td>';
+                  ? '<td' + clk + ' class="border border-slate-300 px-1 py-1 text-center leading-tight' + cls + bgLive + '"><div class="font-black text-[#7f2f3c]">' + esc(m.mat) + '</div><div class="font-bold text-slate-800">' + esc(m.grp) + '</div></td>'
+                  : '<td' + clk + ' class="border border-slate-300 px-1 py-1 text-center leading-tight text-slate-300' + cls + bgLive + '"><div class="leading-tight text-slate-300">—<br><span class="text-[8px]">&nbsp;</span></div></td>';
               });
             });
             if (incluirHrs) {
-              out += '<td class="border border-slate-300 px-1.5 py-1 text-center font-black text-slate-900 bg-slate-100">' + doc.totalHoras + '</td>';
+              var hrsMostrar = (subDias.length === 1)
+                ? (doc.porDia[subDias[0]] || []).filter(function(m){ return m.mat || m.grp; }).length
+                : doc.totalHoras;
+              out += '<td class="border border-slate-300 px-1.5 py-1 text-center font-black text-slate-900 bg-slate-100">' + hrsMostrar + '</td>';
             }
             out += '</tr>';
           });
@@ -375,24 +473,27 @@
           '<span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 text-xs font-black">' + docObj.totalHoras + ' hrs / semana</span>' +
           '<button type="button" onclick="window.print()" class="ml-auto bg-[#7f2f3c] hover:bg-[#5c1f29] text-white text-xs font-black px-3.5 py-1.5 rounded-xl shadow">🖨️ Imprimir</button>';
 
-        var h = '<div class="hoja-impresa"><div class="watermark-bg">' + SVG_ESCUDO_EST30 + '</div><div class="hoja-contenido">' +
-          '<div class="text-center mb-3 border-b-2 border-[#7f2f3c] pb-2">' +
-            '<div class="font-black text-sm text-[#7f2f3c]">ESCUELA SECUNDARIA TÉCNICA N° 30 "JOSÉ MARÍA PARÁS"</div>' +
-            '<div class="text-xs font-bold text-slate-700">HORARIO DE DOCENTE · CICLO ESCOLAR 2026 - 2027</div>' +
-            '<div class="text-xs font-black text-slate-900 mt-1">N° ' + esc(docObj.num) + ' · ' + esc(docObj.nombre) + ' (' + docObj.totalHoras + ' módulos)</div>' +
+        var h = '<div class="hoja-impresa max-w-4xl mx-auto"><div class="watermark-bg">' + SVG_ESCUDO_EST30 + '</div><div class="hoja-contenido">' +
+          '<div class="flex items-center justify-center gap-3.5 mb-3 border-b-2 border-[#7f2f3c] pb-2">' +
+            '<div class="w-12 h-12 shrink-0">' + SVG_ESCUDO_EST30 + '</div>' +
+            '<div class="text-center">' +
+              '<div class="font-black text-sm sm:text-base text-[#7f2f3c]">ESCUELA SECUNDARIA TÉCNICA N° 30 "JOSÉ MARÍA PARÁS"</div>' +
+              '<div class="text-xs font-bold text-slate-700">HORARIO DE DOCENTE · CICLO ESCOLAR 2026 - 2027</div>' +
+              '<div class="text-xs font-black text-slate-900 mt-0.5">N° ' + esc(docObj.num) + ' · ' + esc(docObj.nombre) + ' (' + docObj.totalHoras + ' módulos)</div>' +
+            '</div>' +
           '</div>' +
-          '<table class="w-full border-collapse text-xs"><thead><tr class="bg-slate-800 text-white"><th class="border border-slate-700 px-2 py-2 w-28">Módulo / Hora</th>' +
+          '<table class="w-full border-collapse text-xs tabla-horario-pro"><thead><tr class="bg-slate-800 text-white"><th class="border border-slate-700 px-2 py-2 w-24">Módulo / Hora</th>' +
           dias.map(function(d){ return '<th class="border border-slate-700 px-2 py-2 text-center">' + d + '</th>'; }).join('') +
           '</tr></thead><tbody>';
         for (var i = 0; i < 8; i++) {
           if (i === 4) h += '<tr class="bg-amber-50/90"><td class="border border-slate-400 px-2 py-1 text-center font-black">09:40 - 10:00</td><td colspan="5" class="border border-slate-400 px-2 py-1 text-center font-black tracking-widest">D E S C A N S O</td></tr>';
           var m0 = docObj.porDia['Lunes'][i];
-          h += '<tr><td class="border border-slate-400 px-2 py-2 text-center font-black bg-slate-50/80"><div>' + String(i+1).padStart(2,'0') + '</div><div class="text-[10px] text-slate-600">' + m0.hora + '</div></td>';
+          h += '<tr><td class="border border-slate-400 px-2 py-1.5 text-center font-black bg-slate-50/80"><div>' + String(i+1).padStart(2,'0') + '</div><div class="text-[10px] text-slate-600">' + m0.hora + '</div></td>';
           dias.forEach(function(d) {
             var sl = docObj.porDia[d][i];
             h += (sl && (sl.mat || sl.grp))
-              ? '<td class="border border-slate-400 px-2 py-2 text-center"><div class="font-black text-[#7f2f3c]">' + esc(sl.matFull || sl.mat) + '</div><div class="font-bold text-slate-800">' + esc(sl.grp) + '</div></td>'
-              : '<td class="border border-slate-400 px-2 py-2 text-center text-slate-300">—</td>';
+              ? '<td class="border border-slate-400 px-2 py-1.5 text-center"><div class="font-black text-[#7f2f3c]">' + esc(sl.matFull || sl.mat) + '</div><div class="font-bold text-slate-800">' + esc(sl.grp) + '</div></td>'
+              : '<td class="border border-slate-400 px-2 py-1.5 text-center text-slate-300">—</td>';
           });
           h += '</tr>';
         }
@@ -405,37 +506,44 @@
         var gObj = data.gruposMap[GRUPO_SEL] || data.gruposMap['1° A'];
         if (!gObj) return;
         GRUPO_SEL = gObj.grupo;
+        var asesorGrupo = gObj.asesor || 'Por asignar';
         ctrl.innerHTML =
           '<span class="text-xs font-black text-slate-700">Grupo:</span>' +
           '<select onchange="GRUPO_SEL=this.value;renderTab()" class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-black bg-white">' +
           data.listaGrupos.map(function(g){ return '<option value="' + g + '"' + (g === gObj.grupo ? ' selected' : '') + '>' + g + '</option>'; }).join('') +
           '</select>' +
           '<span class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-900 text-xs font-black">Prefecto: ' + esc(gObj.prefecto) + '</span>' +
+          '<span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-950 text-xs font-black">Asesor: ' + esc(asesorGrupo) + '</span>' +
           '<button type="button" onclick="window.print()" class="ml-auto bg-[#7f2f3c] hover:bg-[#5c1f29] text-white text-xs font-black px-3.5 py-1.5 rounded-xl shadow">🖨️ Imprimir</button>';
 
-        var h = '<div class="hoja-impresa"><div class="watermark-bg">' + SVG_ESCUDO_EST30 + '</div><div class="hoja-contenido">' +
-          '<div class="text-center mb-3 border-b-2 border-[#7f2f3c] pb-2">' +
-            '<div class="font-black text-sm text-[#7f2f3c]">ESCUELA SECUNDARIA TÉCNICA N° 30 "JOSÉ MARÍA PARÁS"</div>' +
-            '<div class="text-xs font-bold text-slate-700">HORARIO DE GRUPO: <b class="text-slate-900">' + esc(gObj.grupo) + '</b> · Prefecto: <b>' + esc(gObj.prefecto) + '</b></div>' +
+        var h = '<div class="hoja-impresa max-w-5xl mx-auto"><div class="hoja-contenido">' +
+          '<div class="flex items-center justify-center gap-3.5 mb-3 border-b-2 border-[#7f2f3c] pb-2">' +
+            '<div class="w-12 h-12 shrink-0">' + SVG_ESCUDO_EST30 + '</div>' +
+            '<div class="text-center">' +
+              '<div class="font-black text-sm sm:text-base text-[#7f2f3c]">ESCUELA SECUNDARIA TÉCNICA N° 30 "JOSÉ MARÍA PARÁS"</div>' +
+              '<div class="text-xs font-bold text-slate-700">HORARIO DE GRUPO: <b class="text-slate-900">' + esc(gObj.grupo) + '</b> · Prefecto: <b>' + esc(gObj.prefecto) + '</b> · Asesor: <b class="text-[#7f2f3c]">' + esc(asesorGrupo) + '</b></div>' +
+            '</div>' +
           '</div>' +
-          '<div class="grid grid-cols-1 lg:grid-cols-4 gap-3">' +
-          '<div class="lg:col-span-3"><table class="w-full border-collapse text-xs"><thead><tr class="bg-slate-800 text-white"><th class="border border-slate-700 px-2 py-2 w-24">Hora</th>' +
-          dias.map(function(d){ return '<th class="border border-slate-700 px-2 py-2 text-center">' + d + '</th>'; }).join('') +
+          '<div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">' +
+          '<div class="lg:col-span-8 relative overflow-hidden"><div class="watermark-bg">' + SVG_ESCUDO_EST30 + '</div><div class="relative z-10"><table class="w-full border-collapse text-[11px] tabla-horario-pro"><thead><tr class="bg-slate-800 text-white"><th class="border border-slate-700 px-1.5 py-1.5 w-20">Hora</th>' +
+          dias.map(function(d){ return '<th class="border border-slate-700 px-1.5 py-1.5 text-center">' + d + '</th>'; }).join('') +
           '</tr></thead><tbody>';
         for (var i = 0; i < 8; i++) {
-          if (i === 4) h += '<tr class="bg-amber-50/90"><td class="border border-slate-400 px-2 py-1 text-center font-black">09:40 - 10:00</td><td colspan="5" class="border border-slate-400 px-2 py-1 text-center font-black tracking-widest">Descanso</td></tr>';
+          if (i === 4) h += '<tr class="bg-amber-50/90"><td class="border border-slate-400 px-1.5 py-1 text-center font-black">09:40 - 10:00</td><td colspan="5" class="border border-slate-400 px-1.5 py-1 text-center font-black tracking-widest">Descanso</td></tr>';
           var m0 = gObj.porDia['Lunes'][i];
-          h += '<tr><td class="border border-slate-400 px-2 py-1.5 text-center font-black bg-slate-50/80"><div>' + (i+1) + '°</div><div class="text-[10px] text-slate-600">' + m0.hora + '</div></td>';
+          h += '<tr><td class="border border-slate-400 px-1.5 py-1 text-center font-black bg-slate-50/80"><div>' + (i+1) + '°</div><div class="text-[9px] text-slate-600">' + m0.hora + '</div></td>';
           dias.forEach(function(d) {
             var sl = gObj.porDia[d][i];
-            h += '<td class="border border-slate-400 px-1.5 py-1.5 text-center"><div class="font-black text-slate-900">' + esc(sl.matFull) + '</div><div class="text-[10px] font-semibold text-slate-700">' + esc(sl.docente) + '</div></td>';
+            h += '<td class="border border-slate-400 px-1 py-1 text-center leading-tight"><div class="font-black text-slate-900">' + esc(sl.matFull) + '</div><div class="text-[9.5px] font-semibold text-slate-700">' + esc(sl.docente) + '</div></td>';
           });
           h += '</tr>';
         }
-        h += '</tbody></table></div>' +
-          '<div><table class="w-full border-collapse text-xs"><thead><tr class="bg-[#7f2f3c] text-white"><th class="border border-[#5c1f29] px-2 py-2 text-left">Materia</th><th class="border border-[#5c1f29] px-2 py-2 text-left">Nombre Maestro</th></tr></thead><tbody>' +
+        h += '</tbody></table></div></div>' +
+          '<div class="lg:col-span-4"><table class="w-full border-collapse text-[11px]"><thead><tr class="bg-[#7f2f3c] text-white"><th class="border border-[#5c1f29] px-2 py-1.5 text-left">Materia</th><th class="border border-[#5c1f29] px-2 py-1.5 text-left">Nombre Maestro</th></tr></thead><tbody>' +
           gObj.resumen.map(function(r){ return '<tr><td class="border border-slate-400 px-2 py-1 font-bold">' + esc(r.materia) + '</td><td class="border border-slate-400 px-2 py-1">' + esc(r.docente) + '</td></tr>'; }).join('') +
-          '</tbody></table></div></div></div></div>';
+          '</tbody></table>' +
+          '<div class="mt-2 bg-amber-50 border border-amber-300 rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-slate-800"><span class="text-[#7f2f3c] font-black">Asesor del Grupo:</span> ' + esc(asesorGrupo) + '</div>' +
+          '</div></div></div></div>';
         cont.innerHTML = h;
         return;
       }
@@ -455,38 +563,66 @@
           '</select>' +
           '<button type="button" onclick="window.print()" class="ml-auto bg-[#7f2f3c] hover:bg-[#5c1f29] text-white text-xs font-black px-3.5 py-1.5 rounded-xl shadow">🖨️ Imprimir Hoja de Prefecto</button>';
 
-        var h = '<div class="hoja-impresa"><div class="watermark-bg">' + SVG_ESCUDO_EST30 + '</div><div class="hoja-contenido">' +
-          '<div class="text-center mb-2">' +
-            '<div class="font-black text-sm text-slate-900">ESCUELA SECUNDARIA TÉCNICA N° 30</div>' +
-            '<div class="font-black text-xs text-slate-900">"JOSÉ MARÍA PARÁS"</div>' +
-            '<div class="font-black text-xs text-[#7f2f3c] mt-0.5">REPORTE DE ASISTENCIA DE PERSONAL DOCENTE</div>' +
-            '<div class="text-[11px] font-bold text-slate-700">CICLO ESCOLAR 2026 - 2027 · <b>' + DIA_PREFECTO + '</b></div>' +
+        var colsPref = pObj.grupos.slice(0, 4);
+        while (colsPref.length < 4) colsPref.push('');
+        var fechaTexto = obtenerFechaTextoHoyEST30(DIA_PREFECTO);
+
+        var h = '<div class="hoja-impresa max-w-4xl mx-auto"><div class="hoja-contenido">' +
+          '<div class="grid grid-cols-12 items-start gap-2 border-t-2 border-blue-700 pt-1.5 mb-1">' +
+            '<div class="col-span-3 flex items-start pt-0.5"><div class="w-32 h-14">' + SVG_SE_NL + '</div></div>' +
+            '<div class="col-span-6 text-center leading-tight">' +
+              '<div class="font-black text-sm text-slate-950 tracking-wide">ESCUELA SECUNDARIA TÉCNICA N° 30</div>' +
+              '<div class="font-bold text-xs text-slate-900">"JOSÉ MARÍA PARÁS"</div>' +
+              '<div class="font-bold text-[11px] text-slate-900">REPORTE DE ASISTENCIA DE PERSONAL DOCENTE</div>' +
+              '<div class="text-[10.5px] font-bold text-slate-800">CICLO ESCOLAR 2026 - 2027</div>' +
+              '<div class="font-black text-sm text-slate-950 mt-0.5">' + esc(DIA_PREFECTO) + '</div>' +
+              '<div class="w-11 h-11 mx-auto mt-0.5 opacity-80">' + SVG_ESCUDO_EST30 + '</div>' +
+            '</div>' +
+            '<div class="col-span-3 flex flex-col items-end">' +
+              '<div class="w-24 h-16">' + SVG_NL_LEON + '</div>' +
+              '<div class="text-[11px] font-black text-slate-900 mt-1 text-right whitespace-nowrap">Fecha: ' + esc(fechaTexto) + '</div>' +
+            '</div>' +
           '</div>' +
-          '<div class="flex flex-wrap justify-between items-center text-xs font-bold border-y border-slate-400 py-1 mb-1.5">' +
-            '<span>PREFECTO: <b>' + esc(pObj.nombreCompleto) + '</b></span>' +
-            '<span>Fecha: ________________________</span>' +
-            '<span>HEG - Hora de Entrada al Grupo</span>' +
+          '<div class="mb-1 text-xs text-slate-900">' +
+            '<div><span class="font-bold">PREFECTO:</span> <span class="font-bold underline ml-2">' + esc(pObj.nombreCompleto) + '</span></div>' +
+            '<div class="text-[10px] text-slate-700 mt-0.5"><span class="font-bold mr-2">HEG</span> Hora de Entrada al Grupo</div>' +
           '</div>' +
-          '<table class="w-full border-collapse text-xs"><thead><tr class="bg-slate-800 text-white">' +
-          '<th class="border border-slate-700 px-2 py-1.5 w-28">GRUPO / HORA</th>' +
-          pObj.grupos.map(function(g){ return '<th class="border border-slate-700 px-2 py-1.5 text-center">' + g + '</th>'; }).join('') +
+          '<div class="relative overflow-hidden border border-slate-900"><div class="watermark-bg">' + SVG_ESCUDO_EST30 + '</div><div class="relative z-10">' +
+          '<table class="w-full border-collapse text-xs table-fixed"><thead><tr class="bg-slate-300 text-slate-950">' +
+          '<th class="border border-slate-800 w-20 p-0 h-10 relative" style="background:linear-gradient(to top right, transparent 49%, #1e293b 49.5%, #1e293b 50.5%, transparent 51%);">' +
+            '<span class="absolute top-1 right-1.5 text-[9px] font-black">GRUPO</span>' +
+            '<span class="absolute bottom-1 left-1.5 text-[9px] font-black">HORA</span>' +
+          '</th>' +
+          colsPref.map(function(g){ return '<th class="border border-slate-800 px-2 py-1.5 text-center font-black text-lg">' + (g ? esc(g) : '&nbsp;') + '</th>'; }).join('') +
           '</tr></thead><tbody>';
         for (var i = 0; i < 8; i++) {
           if (i === 4) {
-            h += '<tr class="bg-amber-50/90"><td class="border border-slate-400 px-2 py-1 text-center font-black">9:40 a 10:00</td><td colspan="' + pObj.grupos.length + '" class="border border-slate-400 px-2 py-1 text-center font-black tracking-[0.25em]">D e s c a n s o</td></tr>';
+            h += '<tr><td class="border border-slate-800 bg-slate-300 px-1 py-1 text-center font-bold text-[10px]">9:40 a 10:00</td><td colspan="4" class="border border-slate-800 px-2 py-1 text-center font-semibold text-sm tracking-[0.85em]">Descanso</td></tr>';
           }
           var modRef = data.gruposMap[pObj.grupos[0]].porDia[DIA_PREFECTO][i];
-          h += '<tr><td class="border border-slate-400 px-2 py-1.5 text-center font-black bg-slate-50/80"><div>' + (i+1) + 'a</div><div class="text-[10px] text-slate-600">' + modRef.hora.replace(' - ', ' a ') + '</div></td>';
-          pObj.grupos.forEach(function(g) {
-            var sl = data.gruposMap[g].porDia[DIA_PREFECTO][i];
-            h += '<td class="border border-slate-400 px-2 py-1.5 text-center"><div class="font-black text-slate-900">' + esc(sl.matFull) + '</div><div class="text-[11px] font-semibold text-slate-700">' + esc(sl.docente) + '</div></td>';
+          h += '<tr><td class="border border-slate-800 bg-slate-300 px-1 py-1.5 text-center leading-tight">' +
+            '<div class="font-black text-base text-slate-950">' + (i+1) + 'a</div>' +
+            '<div class="text-[9.5px] font-bold text-slate-900">' + modRef.hora.replace(' - ', ' a ').replace(/^0/, '') + '</div>' +
+          '</td>';
+          colsPref.forEach(function(g) {
+            var sl = g ? data.gruposMap[g].porDia[DIA_PREFECTO][i] : null;
+            var cajitas = '<div class="flex justify-between items-start px-1 pt-0.5">' +
+              '<div class="flex flex-col items-center"><div class="w-6 h-4 border border-slate-800 rounded-[3px] bg-white/80"></div><span class="text-[6.5px] font-bold text-slate-800 leading-none mt-0.5">HEG</span></div>' +
+              '<div class="flex flex-col items-center"><div class="w-6 h-4 border border-slate-800 rounded-[3px] bg-white/80"></div><span class="text-[6.5px] font-bold text-slate-800 leading-none mt-0.5">FALTA</span></div>' +
+            '</div>';
+            var cuerpo = (sl && (sl.matFull || sl.docente))
+              ? '<div class="px-1 pb-1 pt-0.5 text-center leading-tight"><div class="font-black text-[12px] text-slate-950">' + esc(sl.matFull) + '</div><div class="text-[9.5px] font-semibold text-slate-800">' + esc(sl.docente) + '</div></div>'
+              : '<div class="pb-3"></div>';
+            h += '<td class="border border-slate-800 p-0 align-top">' + cajitas + cuerpo + '</td>';
           });
           h += '</tr>';
         }
-        h += '<tr><td class="border border-slate-400 px-2 py-1.5 font-black text-center bg-slate-50/80">Asistencia</td>' +
-          pObj.grupos.map(function(){ return '<td class="border border-slate-400 px-2 py-1.5 text-center font-bold text-[11px]">Asistencia: ___/___ - __M__H<br>_____%</td>'; }).join('') +
-          '</tr></tbody></table>' +
-          '<div class="mt-2.5 text-xs font-bold text-slate-800">Observaciones: ___________________________________________________________________________________________</div>' +
+        h += '</tbody></table></div></div>' +
+          '<table class="w-full border-collapse text-[11px] table-fixed mt-0.5"><tr>' +
+            '<td class="w-20 p-1"></td>' +
+            colsPref.map(function(){ return '<td class="px-1 py-1 text-center font-bold text-slate-900 leading-tight">Asistencia: ___/__ - __M __H<br>____%</td>'; }).join('') +
+          '</tr></table>' +
+          '<div class="mt-1 text-xs font-bold text-slate-900">Observaciones: <span class="inline-block border-b border-slate-900 w-[84%] align-bottom">&nbsp;</span></div>' +
           '</div></div>';
         cont.innerHTML = h;
       }

@@ -130,6 +130,20 @@ function obtenerHorarioGeneralCompleto() {
     });
 
     const listaGrupos = ["1° A","1° B","1° C","1° D","1° E","2° A","2° B","2° C","2° D","2° E","3° A","3° B","3° C","3° D","3° E"];
+    const mapaTotalAlumnos = {};
+    try {
+      const ssDatosPref = SpreadsheetApp.openById(IDS_REPORTES_PREFECTOS_EST30["Ricardo"]);
+      const shDatos = ssDatosPref.getSheetByName("Datos");
+      if (shDatos) {
+        const valsTot = shDatos.getRange("B35:C50").getDisplayValues();
+        valsTot.forEach(r => {
+          const gN = String(r[0] || "").trim();
+          const tot = String(r[1] || "").trim();
+          if (gN && tot && !isNaN(Number(tot))) mapaTotalAlumnos[gN] = tot;
+        });
+      }
+    } catch (eTot) {}
+
     const gruposMap = {};
     listaGrupos.forEach(g => {
       const porDia = {};
@@ -149,7 +163,7 @@ function obtenerHorarioGeneralCompleto() {
       });
       const resumen = Object.keys(resumenMap).map(mat => ({ materia: mat, docente: resumenMap[mat] }));
       const asesor = resumenMap["Tutoría"] || resumenMap["Tutoria"] || "Por asignar";
-      gruposMap[g] = { grupo: g, prefecto: RESPONSABLES_GRUPO[g] || "", asesor: asesor, porDia: porDia, resumen: resumen };
+      gruposMap[g] = { grupo: g, prefecto: RESPONSABLES_GRUPO[g] || "", asesor: asesor, totalAlumnos: mapaTotalAlumnos[g] || "", porDia: porDia, resumen: resumen };
     });
 
     const prefectos = [

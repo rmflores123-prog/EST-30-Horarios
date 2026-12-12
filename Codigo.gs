@@ -132,17 +132,34 @@ function obtenerHorarioGeneralCompleto() {
     const listaGrupos = ["1° A","1° B","1° C","1° D","1° E","2° A","2° B","2° C","2° D","2° E","3° A","3° B","3° C","3° D","3° E"];
     const mapaTotalAlumnos = {};
     try {
-      const ssDatosPref = SpreadsheetApp.openById(IDS_REPORTES_PREFECTOS_EST30["Ricardo"]);
-      const shDatos = ssDatosPref.getSheetByName("Datos");
-      if (shDatos) {
-        const valsTot = shDatos.getRange("B35:C50").getDisplayValues();
-        valsTot.forEach(r => {
-          const gN = String(r[0] || "").trim();
-          const tot = String(r[1] || "").trim();
-          if (gN && tot && !isNaN(Number(tot))) mapaTotalAlumnos[gN] = tot;
-        });
+      const ssSeg = SpreadsheetApp.openById("1lUUNN8t_TF3ehZb5wjdb66tr43z5OSJpNSzxs1ntpLo");
+      const shDir = ssSeg.getSheetByName("BD_Directorio");
+      if (shDir) {
+        const filasDir = shDir.getDataRange().getDisplayValues();
+        for (let r = 1; r < filasDir.length; r++) {
+          const nomD = String(filasDir[r][1] || "").trim();
+          const grpD = String(filasDir[r][2] || "").trim();
+          const bajaD = String(filasDir[r][12] || "").trim().toUpperCase();
+          if (!nomD || !grpD) continue;
+          if (bajaD.indexOf("BAJA") !== -1 || bajaD.indexOf("CAMBIO") !== -1) continue;
+          mapaTotalAlumnos[grpD] = String((parseInt(mapaTotalAlumnos[grpD] || "0", 10)) + 1);
+        }
       }
-    } catch (eTot) {}
+    } catch (eDir) {}
+    if (Object.keys(mapaTotalAlumnos).length === 0) {
+      try {
+        const ssDatosPref = SpreadsheetApp.openById(IDS_REPORTES_PREFECTOS_EST30["Ricardo"]);
+        const shDatos = ssDatosPref.getSheetByName("Datos");
+        if (shDatos) {
+          const valsTot = shDatos.getRange("B35:C50").getDisplayValues();
+          valsTot.forEach(r => {
+            const gN = String(r[0] || "").trim();
+            const tot = String(r[1] || "").trim();
+            if (gN && tot && !isNaN(Number(tot))) mapaTotalAlumnos[gN] = tot;
+          });
+        }
+      } catch (eTot) {}
+    }
 
     const gruposMap = {};
     listaGrupos.forEach(g => {

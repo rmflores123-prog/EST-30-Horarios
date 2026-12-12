@@ -43,7 +43,8 @@
     @page { size: letter; margin: 7mm 8mm; }
     @media print {
       .no-print { display: none !important; }
-      body { background: #fff !important; }
+      body { background: #fff !important; margin: 0 !important; }
+      main, #contenedorPrincipal { padding: 0 !important; margin: 0 !important; max-width: 100% !important; }
       .hoja-impresa {
         border: none !important;
         border-radius: 0 !important;
@@ -57,7 +58,7 @@
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
       }
-      .tabla-prefecto-carta td.celda-mod-pref { height: 22.8mm !important; }
+      .tabla-prefecto-carta td.celda-mod-pref { height: 21.2mm !important; }
       .hoja-print-break { page-break-after: always; break-after: page; }
       .watermark-bg { opacity: 0.14 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     }

@@ -62,8 +62,8 @@
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
       }
-      .tabla-prefecto-carta th { padding-top: 2px !important; padding-bottom: 2px !important; height: 9.5mm !important; }
-      .tabla-prefecto-carta td.celda-mod-pref { height: 19.6mm !important; }
+      .tabla-prefecto-carta th { padding-top: 2px !important; padding-bottom: 2px !important; height: 10mm !important; }
+      .tabla-prefecto-carta td.celda-mod-pref { height: 20.8mm !important; }
       .fila-descanso-pref td { padding-top: 1.5px !important; padding-bottom: 1.5px !important; }
       .hoja-print-break { page-break-after: always; break-after: page; }
       .watermark-bg { opacity: 0.14 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -646,19 +646,19 @@
         function renderHojaPrefectoDia(diaNombre, extraCls) {
           var fechaTexto = obtenerFechaTextoHoyEST30(diaNombre);
           var out = '<div class="hoja-impresa hoja-prefecto-carta max-w-4xl mx-auto ' + (extraCls || '') + '"><div class="hoja-contenido">' +
-            '<div class="grid grid-cols-12 items-start gap-2 border-t-[3px] border-[#8C3542] pt-1 mb-0.5">' +
-              '<div class="col-span-3 flex items-start pt-0.5"><div class="w-40 h-[70px]">' + SVG_SE_NL + '</div></div>' +
-              '<div class="col-span-5 text-center leading-tight">' +
-                '<div class="font-bold text-[17px] text-slate-950 tracking-wide">ESCUELA SECUNDARIA TÉCNICA N° 30</div>' +
-                '<div class="font-bold text-[14px] text-slate-900">"JOSÉ MARÍA PARÁS"</div>' +
-                '<div class="font-normal text-[12px] text-slate-900">REPORTE DE ASISTENCIA DE PERSONAL DOCENTE</div>' +
-                '<div class="text-[11.5px] font-normal text-slate-800">CICLO ESCOLAR 2026 - 2027</div>' +
-                '<div class="font-bold text-[18px] text-slate-950 mt-0.5">' + esc(diaNombre) + '</div>' +
-                '<img src="' + LOGO_EST30_OFICIAL_URI + '" alt="EST-30" class="mx-auto mt-0.5 object-contain" style="width:52px;height:52px;">' +
+            '<div class="grid grid-cols-12 items-start gap-1 border-t-[3px] border-[#8C3542] pt-1 mb-0.5">' +
+              '<div class="col-span-3 flex items-start pt-0.5"><div class="w-36 h-[64px]">' + SVG_SE_NL + '</div></div>' +
+              '<div class="col-span-6 text-center leading-tight">' +
+                '<div class="font-bold text-[16px] text-slate-950 tracking-wide whitespace-nowrap">ESCUELA SECUNDARIA TÉCNICA N° 30</div>' +
+                '<div class="font-bold text-[13.5px] text-slate-900">"JOSÉ MARÍA PARÁS"</div>' +
+                '<div class="font-normal text-[11.5px] text-slate-900">REPORTE DE ASISTENCIA DE PERSONAL DOCENTE</div>' +
+                '<div class="text-[11px] font-normal text-slate-800">CICLO ESCOLAR 2026 - 2027</div>' +
+                '<div class="font-bold text-[17px] text-slate-950 mt-0.5">' + esc(diaNombre) + '</div>' +
+                '<img src="' + LOGO_EST30_OFICIAL_URI + '" alt="EST-30" class="mx-auto mt-0.5 object-contain" style="width:50px;height:50px;">' +
               '</div>' +
-              '<div class="col-span-4 flex flex-col items-end justify-between">' +
-                '<img src="' + LOGO_NL_DATA_URI + '" alt="Nuevo León" class="h-16 w-auto object-contain">' +
-                '<div class="text-[13.5px] font-bold text-slate-950 mt-2 text-right whitespace-nowrap">Fecha: ' + esc(fechaTexto) + '</div>' +
+              '<div class="col-span-3 flex flex-col items-end justify-between">' +
+                '<img src="' + LOGO_NL_DATA_URI + '" alt="Nuevo León" class="h-14 w-auto object-contain">' +
+                '<div class="text-[13.5px] font-bold text-slate-950 mt-5 text-right whitespace-nowrap">Fecha: ' + esc(fechaTexto) + '</div>' +
               '</div>' +
             '</div>' +
             '<div class="mb-0.5 text-slate-900 leading-tight">' +
@@ -667,11 +667,12 @@
             '</div>' +
             '<div class="relative overflow-hidden border border-slate-900"><div class="watermark-bg"><img src="' + LOGO_EST30_OFICIAL_URI + '" alt="" class="w-[430px] h-[430px] object-contain"></div><div class="relative z-10">' +
             '<table class="w-full border-collapse text-xs table-fixed tabla-prefecto-carta"><thead><tr class="bg-[#cbd5e1] text-slate-950" style="background-color:#cbd5e1;">' +
-            '<th class="border border-slate-900 w-[82px] p-0 h-10 relative" style="background:linear-gradient(to top right, #cbd5e1 49%, #0f172a 49.5%, #0f172a 50.5%, #cbd5e1 51%);">' +
-              '<span class="absolute top-0.5 right-1 text-[9px] font-bold">GRUPO</span>' +
-              '<span class="absolute bottom-0.5 left-1 text-[9px] font-bold">HORA</span>' +
+            '<th class="border border-slate-900 w-[82px] p-0 h-10 relative bg-[#cbd5e1]" style="background-color:#cbd5e1;">' +
+              '<svg viewBox="0 0 100 100" preserveAspectRatio="none" class="absolute inset-0 w-full h-full pointer-events-none"><line x1="0" y1="0" x2="100" y2="100" stroke="#0f172a" stroke-width="2.2"/></svg>' +
+              '<span class="absolute top-1 right-1 text-[9px] font-bold leading-none">GRUPO</span>' +
+              '<span class="absolute bottom-1 left-1 text-[9px] font-bold leading-none">HORA</span>' +
             '</th>' +
-            colsPref.map(function(g){ return '<th class="border border-slate-900 px-1.5 py-1 text-center font-normal text-[24px] bg-[#cbd5e1]" style="background-color:#cbd5e1;">' + (g ? esc(g) : '&nbsp;') + '</th>'; }).join('') +
+            colsPref.map(function(g){ return '<th class="border border-slate-900 px-1.5 py-1 text-center font-bold text-[26px] bg-[#cbd5e1]" style="background-color:#cbd5e1;">' + (g ? esc(g) : '&nbsp;') + '</th>'; }).join('') +
             '</tr></thead><tbody>';
           for (var i = 0; i < 8; i++) {
             if (i === 4) {
@@ -692,7 +693,7 @@
                 '<div class="flex flex-col items-center"><div class="w-10 h-[22px] border-[1.6px] border-slate-900 rounded-[3px] bg-white/85"></div><span class="text-[7.5px] font-bold text-slate-900 leading-none mt-0.5">FALTA</span></div>' +
               '</div>';
               var cuerpo = (sl && (matPref || sl.docente))
-                ? '<div class="px-1 pb-0.5 pt-0 text-center leading-tight flex flex-col items-center justify-center"><div class="font-bold text-[14.5px] text-slate-950 leading-tight">' + esc(matPref) + '</div><div class="text-[11px] font-normal text-slate-800 leading-tight mt-0.5">' + esc(sl.docente) + '</div></div>'
+                ? '<div class="px-1 pb-0.5 pt-0.5 text-center leading-tight flex flex-col items-center justify-center"><div class="font-bold text-[14.5px] text-slate-950 leading-tight">' + esc(matPref) + '</div><div class="text-[11px] font-normal text-slate-800 leading-tight mt-0.5">' + esc(sl.docente) + '</div></div>'
                 : '<div class="pb-2"></div>';
               out += '<td class="border border-slate-900 p-0 align-top celda-mod-pref">' + cajitas + cuerpo + '</td>';
             });
@@ -704,8 +705,8 @@
               colsPref.map(function(g){
                 var totAl = (g && data.gruposMap[g] && data.gruposMap[g].totalAlumnos) ? data.gruposMap[g].totalAlumnos : '___';
                 return '<td class="px-1 py-0.5 font-normal text-slate-900 leading-snug">' +
-                  '<div class="text-left whitespace-nowrap">Asistencia: ___/' + esc(totAl) + ' - __M __H</div>' +
-                  '<div class="text-right pr-2 mt-0.5">_____%</div>' +
+                  '<div class="text-left whitespace-nowrap">Asistencia: ____/' + esc(totAl) + ' - ___M ___H</div>' +
+                  '<div class="text-right pr-1.5 mt-0.5">______%</div>' +
                 '</td>';
               }).join('') +
             '</tr></table>' +

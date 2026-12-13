@@ -548,12 +548,14 @@
           '<span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-950 text-xs font-black">Asesor: ' + esc(asesorGrupo) + '</span>' +
           '<button type="button" onclick="window.print()" class="ml-auto bg-[#7f2f3c] hover:bg-[#5c1f29] text-white text-xs font-black px-3.5 py-1.5 rounded-xl shadow">🖨️ Imprimir</button>';
 
+        var prefObjGrp = (data.prefectos || []).find(function(p){ return p.nombre === gObj.prefecto; });
+        var nombrePrefectoGrp = (prefObjGrp && prefObjGrp.nombreCompleto) ? prefObjGrp.nombreCompleto : gObj.prefecto;
         var h = '<div class="hoja-impresa max-w-5xl mx-auto"><div class="hoja-contenido">' +
           '<div class="flex items-center justify-center gap-3.5 mb-3 border-b-2 border-[#7f2f3c] pb-2">' +
             '<div class="w-12 h-12 shrink-0">' + SVG_ESCUDO_EST30 + '</div>' +
             '<div class="text-center">' +
               '<div class="font-black text-sm sm:text-base text-[#7f2f3c]">ESCUELA SECUNDARIA TÉCNICA N° 30 "JOSÉ MARÍA PARÁS"</div>' +
-              '<div class="text-xs font-bold text-slate-700">HORARIO DE GRUPO: <b class="text-slate-900">' + esc(gObj.grupo) + '</b> · Prefecto: <b>' + esc(gObj.prefecto) + '</b> · Asesor: <b class="text-[#7f2f3c]">' + esc(asesorGrupo) + '</b></div>' +
+              '<div class="text-xs font-bold text-slate-700">HORARIO DE GRUPO: <b class="text-slate-900">' + esc(gObj.grupo) + '</b></div>' +
             '</div>' +
           '</div>' +
           '<div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">' +
@@ -574,7 +576,10 @@
           '<div class="lg:col-span-4"><table class="w-full border-collapse text-[11px]"><thead><tr class="bg-[#7f2f3c] text-white"><th class="border border-[#5c1f29] px-2 py-1.5 text-left">Materia</th><th class="border border-[#5c1f29] px-2 py-1.5 text-left">Nombre Maestro</th></tr></thead><tbody>' +
           gObj.resumen.map(function(r){ return '<tr><td class="border border-slate-400 px-2 py-1 font-bold">' + esc(r.materia) + '</td><td class="border border-slate-400 px-2 py-1">' + esc(r.docente) + '</td></tr>'; }).join('') +
           '</tbody></table>' +
-          '<div class="mt-2 bg-amber-50 border border-amber-300 rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-slate-800"><span class="text-[#7f2f3c] font-black">Asesor del Grupo:</span> ' + esc(asesorGrupo) + '</div>' +
+          '<div class="mt-2 bg-amber-50 border border-amber-300 rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-slate-800 space-y-1">' +
+            '<div><span class="text-[#7f2f3c] font-black">Asesor del Grupo:</span> ' + esc(asesorGrupo) + '</div>' +
+            '<div><span class="text-[#7f2f3c] font-black">Prefecto(a):</span> ' + esc(nombrePrefectoGrp) + '</div>' +
+          '</div>' +
           '</div></div></div></div>';
         cont.innerHTML = h;
         return;

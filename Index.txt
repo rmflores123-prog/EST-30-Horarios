@@ -539,13 +539,14 @@
         if (!gObj) return;
         GRUPO_SEL = gObj.grupo;
         var asesorGrupo = gObj.asesor || 'Por asignar';
+        var etiquetaAsesor = (gObj.asesoresCount && gObj.asesoresCount > 1) ? 'Asesor(s)' : 'Asesor';
         ctrl.innerHTML =
           '<span class="text-xs font-black text-slate-700">Grupo:</span>' +
           '<select onchange="GRUPO_SEL=this.value;renderTab()" class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-black bg-white">' +
           data.listaGrupos.map(function(g){ return '<option value="' + g + '"' + (g === gObj.grupo ? ' selected' : '') + '>' + g + '</option>'; }).join('') +
           '</select>' +
           '<span class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-900 text-xs font-black">Prefecto: ' + esc(gObj.prefecto) + '</span>' +
-          '<span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-950 text-xs font-black">Asesor: ' + esc(asesorGrupo) + '</span>' +
+          '<span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-950 text-xs font-black">' + etiquetaAsesor + ': ' + esc(asesorGrupo) + '</span>' +
           '<button type="button" onclick="window.print()" class="ml-auto bg-[#7f2f3c] hover:bg-[#5c1f29] text-white text-xs font-black px-3.5 py-1.5 rounded-xl shadow">🖨️ Imprimir</button>';
 
         var prefObjGrp = (data.prefectos || []).find(function(p){ return p.nombre === gObj.prefecto; });
@@ -577,7 +578,7 @@
           gObj.resumen.map(function(r){ return '<tr><td class="border border-slate-400 px-2 py-1 font-bold">' + esc(r.materia) + '</td><td class="border border-slate-400 px-2 py-1">' + esc(r.docente) + '</td></tr>'; }).join('') +
           '</tbody></table>' +
           '<div class="mt-2 bg-amber-50 border border-amber-300 rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-slate-800 space-y-1">' +
-            '<div><span class="text-[#7f2f3c] font-black">Asesor del Grupo:</span> ' + esc(asesorGrupo) + '</div>' +
+            '<div><span class="text-[#7f2f3c] font-black">' + etiquetaAsesor + ':</span> ' + esc(asesorGrupo) + '</div>' +
             '<div><span class="text-[#7f2f3c] font-black">Prefecto(a):</span> ' + esc(nombrePrefectoGrp) + '</div>' +
           '</div>' +
           '</div></div></div></div>';

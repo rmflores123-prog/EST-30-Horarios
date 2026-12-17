@@ -131,6 +131,7 @@ function obtenerHorarioGeneralCompleto() {
 
     const listaGrupos = ["1° A","1° B","1° C","1° D","1° E","2° A","2° B","2° C","2° D","2° E","3° A","3° B","3° C","3° D","3° E"];
     const mapaTotalAlumnos = {};
+    const mapaAsesores = {};
     try {
       const ssSeg = SpreadsheetApp.openById("1lUUNN8t_TF3ehZb5wjdb66tr43z5OSJpNSzxs1ntpLo");
       const shDir = ssSeg.getSheetByName("BD_Directorio");
@@ -143,6 +144,20 @@ function obtenerHorarioGeneralCompleto() {
           if (!nomD || !grpD) continue;
           if (bajaD.indexOf("BAJA") !== -1 || bajaD.indexOf("CAMBIO") !== -1) continue;
           mapaTotalAlumnos[grpD] = String((parseInt(mapaTotalAlumnos[grpD] || "0", 10)) + 1);
+        }
+      }
+      const shAses = ssSeg.getSheetByName("BD_Asesores");
+      if (shAses) {
+        const filasAses = shAses.getDataRange().getDisplayValues();
+        for (let r = 1; r < filasAses.length; r++) {
+          const grpA = String(filasAses[r][0] || "").trim();
+          if (!grpA) continue;
+          const listaAses = [];
+          const a1 = String(filasAses[r][1] || "").trim();
+          const a2 = String(filasAses[r][3] || "").trim();
+          if (a1) listaAses.push(a1);
+          if (a2 && a2 !== a1) listaAses.push(a2);
+          mapaAsesores[grpA] = listaAses;
         }
       }
     } catch (eDir) {}
@@ -179,8 +194,9 @@ function obtenerHorarioGeneralCompleto() {
         porDia[d.nombre] = mods;
       });
       const resumen = Object.keys(resumenMap).map(mat => ({ materia: mat, docente: resumenMap[mat] }));
-      const asesor = resumenMap["Tutoría"] || resumenMap["Tutoria"] || "Por asignar";
-      gruposMap[g] = { grupo: g, prefecto: RESPONSABLES_GRUPO[g] || "", asesor: asesor, totalAlumnos: mapaTotalAlumnos[g] || "", porDia: porDia, resumen: resumen };
+      const asesoresLista = mapaAsesores[g] || [];
+      const asesor = asesoresLista.length > 0 ? asesoresLista.join(" y ") : "Por asignar";
+      gruposMap[g] = { grupo: g, prefecto: RESPONSABLES_GRUPO[g] || "", asesor: asesor, asesoresCount: asesoresLista.length, totalAlumnos: mapaTotalAlumnos[g] || "", porDia: porDia, resumen: resumen };
     });
 
     const prefectos = [

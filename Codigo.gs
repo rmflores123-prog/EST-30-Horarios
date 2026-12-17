@@ -231,7 +231,7 @@ function guardarCeldaHorarioGeneral(payload) {
     SpreadsheetApp.flush();
 
     const horarioActualizado = obtenerHorarioGeneralCompleto();
-    const propagados = [];
+    const propagados = ["Horario por Profes (Web App)", "Horario por Grupo (Web App)", "Horarios de Prefectos (Web App)"];
     if (horarioActualizado && horarioActualizado.exito) {
       const dias = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes"];
       const modLabels = ["1a", "2a", "3a", "4a", "5a", "6a", "7a", "8a"];
@@ -262,15 +262,18 @@ function guardarCeldaHorarioGeneral(payload) {
                     ? horarioActualizado.gruposMap[gNom].porDia[dNom][modNum - 1]
                     : null;
                   if (slot) {
-                    shDia.getRange(rr + 1, colG).setValue(slot.matFull || "Sin asignar");
-                    shDia.getRange(rr + 2, colG).setValue(slot.docente || "-");
+                    const cMat = shDia.getRange(rr + 1, colG);
+                    const cDoc = shDia.getRange(rr + 2, colG);
+                    // Respetar fórmulas IMPORTRANGE/INDEX existentes para no destruirlas
+                    if (!cMat.getFormula()) cMat.setValue(slot.matFull || "Sin asignar");
+                    if (!cDoc.getFormula()) cDoc.setValue(slot.docente || "-");
                   }
                 });
                 break;
               }
             }
           });
-          propagados.push(pref);
+          propagados.push("Sheets " + pref);
         } catch (errPref) {}
       });
     }

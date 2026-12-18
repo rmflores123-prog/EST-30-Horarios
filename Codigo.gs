@@ -148,13 +148,28 @@ function obtenerHorarioGeneralCompleto() {
       }
       const shAses = ssSeg.getSheetByName("BD_Asesores");
       if (shAses) {
+        const _conTituloProfr = function(nom) {
+          const n = String(nom || "").trim();
+          if (!n) return "";
+          if (/^profr?a?\./i.test(n)) return n;
+          const p1 = n.split(/\s+/)[0].toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+          const femConocidos = {
+            magaly:1, arcelia:1, aracely:1, beatriz:1, luz:1, carmen:1, raquel:1, ruth:1,
+            nohemi:1, maribel:1, lizeth:1, janeth:1, itzel:1, abigail:1, esther:1, judith:1,
+            nayeli:1, citlali:1, xochitl:1, wendy:1, karen:1, jazmin:1, miriam:1,
+            anamaria:1, guadalupe:1, berenice:1, elizabeth:1, nancy:1, iris:1, doris:1
+          };
+          const mascConA = { joshua:1, luca:1, borja:1, bautista:1 };
+          const esFem = Boolean(femConocidos[p1] || (p1.endsWith("a") && !mascConA[p1]));
+          return (esFem ? "Profra. " : "Profr. ") + n;
+        };
         const filasAses = shAses.getDataRange().getDisplayValues();
         for (let r = 1; r < filasAses.length; r++) {
           const grpA = String(filasAses[r][0] || "").trim();
           if (!grpA) continue;
           const listaAses = [];
-          const a1 = String(filasAses[r][1] || "").trim();
-          const a2 = String(filasAses[r][3] || "").trim();
+          const a1 = _conTituloProfr(filasAses[r][1]);
+          const a2 = _conTituloProfr(filasAses[r][3]);
           if (a1) listaAses.push(a1);
           if (a2 && a2 !== a1) listaAses.push(a2);
           mapaAsesores[grpA] = listaAses;

@@ -342,3 +342,62 @@ function ampliarRangoFormulasHorarioMaestro(payload) {
     return { exito: false, error: e.message };
   }
 }
+
+const KEY_GUARDIAS_HORARIOS = "EST30_HORARIOS_GUARDIAS_V1";
+
+function _leerGuardiasHorarios_() {
+  try {
+    const raw = PropertiesService.getScriptProperties().getProperty(KEY_GUARDIAS_HORARIOS);
+    if (!raw) return [];
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function obtenerGuardiasHorarios() {
+  return { exito: true, guardias: _leerGuardiasHorarios_() };
+}
+
+function registrarGuardiaHorario(datos) {
+  if (!datos || !datos.grupo || !datos.dia || !datos.modulo) {
+    return { exito: false, error: "Faltan datos de grupo, día o módulo." };
+  }
+  const lock = LockService.getScriptLock();
+  lock.waitLock(8000);
+  try {
+    let lista = _leerGuardiasHorarios_();
+    const nuevo = {
+      id: "grd_" + new Date().getTime() + "_" + Math.floor(Math.random() * 1000),
+      fecha: String(datos.fecha || "").trim(),
+      dia: String(datos.dia).trim(),
+      modulo: Number(datos.modulo) || 1,
+      grupo: String(datos.grupo).trim(),
+      docenteAusente: String(datos.docenteAusente || "").trim(),
+      materia: String(datos.materia || "").trim(),
+      cubre: String(datos.cubre || "").trim(),
+      actividad: String(datos.actividad || "").trim()
+    };
+    lista.unshift(nuevo);
+    if (lista.length > 400) lista = lista.slice(0, 400);
+    PropertiesService.getScriptProperties().setProperty(KEY_GUARDIAS_HORARIOS, JSON.stringify(lista));
+    return { exito: true, guardias: lista };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function eliminarGuardiaHorario(idGuardia) {
+  if (!idGuardia) return { exito: false, error: "ID inválido." };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(8000);
+  try {
+    const lista = _leerGuardiasHorarios_().filter(function(g) { return g && g.id !== idGuardia; });
+    PropertiesService.getScriptProperties().setProperty(KEY_GUARDIAS_HORARIOS, JSON.stringify(lista));
+    return { exito: true, guardias: lista };
+  } finally {
+    lock.releaseLock();
+  }
+}
+

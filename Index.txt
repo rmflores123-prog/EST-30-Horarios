@@ -107,6 +107,7 @@
       <button type="button" id="tabBtn-profes" onclick="cambiarTab('profes')" class="px-3.5 py-1.5 rounded-xl text-xs font-black bg-white/15 text-white hover:bg-white/25">👨‍🏫 Horario por Profes</button>
       <button type="button" id="tabBtn-grupos" onclick="cambiarTab('grupos')" class="px-3.5 py-1.5 rounded-xl text-xs font-black bg-white/15 text-white hover:bg-white/25">🎓 Horario por Grupo</button>
       <button type="button" id="tabBtn-prefectos" onclick="cambiarTab('prefectos')" class="px-3.5 py-1.5 rounded-xl text-xs font-black bg-white/15 text-white hover:bg-white/25">🖨️ Horarios de Prefectos</button>
+      <button type="button" id="tabBtn-pasillo" onclick="cambiarTab('pasillo')" class="px-3.5 py-1.5 rounded-xl text-xs font-black bg-white/15 text-white hover:bg-white/25">📍 Modo Pasillo / Guardias</button>
     </div>
   </header>
 
@@ -342,7 +343,7 @@
 
     function cambiarTab(tab) {
       TAB_ACTIVA = tab;
-      ['general', 'profes', 'grupos', 'prefectos'].forEach(function(t) {
+      ['general', 'profes', 'grupos', 'prefectos', 'pasillo'].forEach(function(t) {
         var b = document.getElementById('tabBtn-' + t);
         if (!b) return;
         b.className = (t === tab)
@@ -723,6 +724,8 @@
           }).join('') +
         '</div>';
         cont.innerHTML = htmlDia + htmlSemana;
+      } else if (TAB_ACTIVA === 'pasillo') {
+        renderPasilloGuardias(ctrl, cont, data);
       }
     }
 
@@ -800,10 +803,258 @@
       if (window.history.length > 1) { try { window.history.back(); } catch (e) {} }
     }
 
+    var KEY_GUARDIAS_LOCAL = 'EST30_HORARIOS_GUARDIAS_V1';
+    var GUARDIAS_HORARIOS = [];
+    var PASILLO_DIA = '';
+    var PASILLO_MOD = 0;
+    var PASILLO_BUSQ = '';
+
+    function leerGuardiasLocales() {
+      try {
+        var raw = localStorage.getItem(KEY_GUARDIAS_LOCAL);
+        if (!raw) return [];
+        var arr = JSON.parse(raw);
+        return Array.isArray(arr) ? arr : [];
+      } catch (e) { return []; }
+    }
+
+    function guardarGuardiasLocales(lista) {
+      try { localStorage.setItem(KEY_GUARDIAS_LOCAL, JSON.stringify(lista || [])); } catch (e) {}
+    }
+
+    function cargarGuardiasHorarios() {
+      GUARDIAS_HORARIOS = leerGuardiasLocales();
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(function(res) {
+            if (res && res.exito && Array.isArray(res.guardias)) {
+              GUARDIAS_HORARIOS = res.guardias;
+              guardarGuardiasLocales(GUARDIAS_HORARIOS);
+              if (TAB_ACTIVA === 'pasillo') renderTab();
+            }
+          })
+          .obtenerGuardiasHorarios();
+      }
+    }
+
+    function hoyISOHorarios() {
+      var d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    function fijarPasilloAhora() {
+      var ahora = obtenerFechaHoraMonterreyEST30();
+      PASILLO_DIA = ahora.diaNombre || 'Lunes';
+      PASILLO_MOD = ahora.modActual || 1;
+      if (TAB_ACTIVA === 'pasillo') renderTab();
+    }
+
+    function renderPasilloGuardias(ctrl, cont, data) {
+      var ahora = obtenerFechaHoraMonterreyEST30();
+      if (!PASILLO_DIA) PASILLO_DIA = ahora.diaNombre || 'Lunes';
+      if (!PASILLO_MOD) PASILLO_MOD = ahora.modActual || 1;
+      var dias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
+      var horasMod = ['07:00 - 07:40','07:40 - 08:20','08:20 - 09:00','09:00 - 09:40','10:00 - 10:40','10:40 - 11:20','11:20 - 12:00','12:00 - 12:40'];
+
+      ctrl.innerHTML =
+        '<div class="flex items-center gap-1.5 flex-wrap">' +
+          '<button type="button" onclick="fijarPasilloAhora()" class="px-3 py-1.5 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white shadow">🕒 Ahora mismo</button>' +
+          '<span class="text-xs font-black text-slate-700 ml-1">Día:</span>' +
+          '<select onchange="PASILLO_DIA=this.value;renderTab()" class="border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-black bg-white">' +
+            dias.map(function(d){ return '<option value="' + d + '"' + (d === PASILLO_DIA ? ' selected' : '') + '>' + d + '</option>'; }).join('') +
+          '</select>' +
+          '<span class="text-xs font-black text-slate-700 ml-1">Módulo:</span>' +
+          '<select onchange="PASILLO_MOD=parseInt(this.value,10);renderTab()" class="border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-black bg-white">' +
+            horasMod.map(function(h, idx){ return '<option value="' + (idx+1) + '"' + ((idx+1) === PASILLO_MOD ? ' selected' : '') + '>' + (idx+1) + '° (' + h + ')</option>'; }).join('') +
+          '</select>' +
+        '</div>' +
+        '<input type="text" value="' + esc(PASILLO_BUSQ) + '" oninput="PASILLO_BUSQ=this.value;renderTab()" placeholder="🔎 Buscar maestro, materia o grupo..." class="ml-auto border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold w-64 max-w-full">';
+
+      var idxMod = PASILLO_MOD - 1;
+      var q = String(PASILLO_BUSQ || '').toLowerCase().trim();
+      var hoyISO = hoyISOHorarios();
+
+      // Docentes ocupados en este día y módulo
+      var ocupadosMap = {};
+      var gruposHtml = (data.horariosGrupo || []).map(function(gObj) {
+        var sl = (gObj.porDia && gObj.porDia[PASILLO_DIA]) ? gObj.porDia[PASILLO_DIA][idxMod] : null;
+        var doc = sl ? (sl.docente || '') : '';
+        var mat = sl ? (sl.matFull || sl.mat || '') : '';
+        if (doc && doc !== '—' && doc !== 'Libre') ocupadosMap[doc] = gObj.grupo;
+
+        var guardiaAct = (GUARDIAS_HORARIOS || []).find(function(gr) {
+          return gr.fecha === hoyISO && gr.dia === PASILLO_DIA && Number(gr.modulo) === PASILLO_MOD && gr.grupo === gObj.grupo;
+        });
+
+        if (q) {
+          var texto = (gObj.grupo + ' ' + doc + ' ' + mat + ' ' + (guardiaAct ? guardiaAct.cubre : '')).toLowerCase();
+          if (texto.indexOf(q) === -1) return '';
+        }
+
+        var cardCls = guardiaAct
+          ? 'border-amber-400 bg-amber-50'
+          : (doc ? 'border-slate-200 bg-white' : 'border-dashed border-slate-300 bg-slate-50');
+        var badgeGuardia = guardiaAct
+          ? '<div class="mt-1.5 px-2 py-1 rounded-lg bg-amber-200/80 text-amber-950 text-[10.5px] font-black">🛡️ Cubre: ' + esc(guardiaAct.cubre) + (guardiaAct.actividad ? ' · ' + esc(guardiaAct.actividad) : '') + '</div>'
+          : '';
+
+        return '<div class="rounded-xl border p-2.5 shadow-2xs ' + cardCls + ' flex flex-col justify-between gap-1.5">' +
+          '<div>' +
+            '<div class="flex items-center justify-between gap-1">' +
+              '<span class="px-2 py-0.5 rounded-lg bg-[#7f2f3c] text-white text-xs font-black">' + esc(gObj.grupo) + '</span>' +
+              '<span class="text-[10px] font-bold text-slate-500">Pref: ' + esc(gObj.prefecto || '-') + '</span>' +
+            '</div>' +
+            '<div class="font-black text-xs text-slate-900 mt-1.5">' + esc(mat || 'Sin clase asignada') + '</div>' +
+            '<div class="text-[11px] font-semibold text-slate-700">' + esc(doc || '— Libre —') + '</div>' +
+            badgeGuardia +
+          '</div>' +
+          '<button type="button" onclick="prepararGuardiaGrupo(\'' + esc(gObj.grupo).replace(/'/g, "\\'") + '\',\'' + esc(doc).replace(/'/g, "\\'") + '\',\'' + esc(mat).replace(/'/g, "\\'") + '\')" class="w-full mt-1 py-1 rounded-lg bg-slate-100 hover:bg-amber-200 text-slate-800 text-[10.5px] font-black border border-slate-300 transition">🛡️ Asignar Guardia</button>' +
+        '</div>';
+      }).join('');
+
+      // Docentes con hora libre en este día y módulo
+      var docentesLibres = (data.docentes || []).filter(function(d) {
+        if (ocupadosMap[d.nombre]) return false;
+        if (q && d.nombre.toLowerCase().indexOf(q) === -1) return false;
+        return true;
+      });
+
+      var libresHtml = docentesLibres.length === 0
+        ? '<div class="text-xs text-slate-400 py-3 text-center">Sin docentes libres con ese filtro.</div>'
+        : docentesLibres.map(function(d) {
+            return '<div class="px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-950 text-xs font-bold flex items-center justify-between gap-2">' +
+              '<span>' + esc(d.nombre) + '</span>' +
+              '<button type="button" onclick="PROFE_SEL=\'' + esc(d.nombre).replace(/'/g, "\\'") + '\';cambiarTab(\'profes\')" class="text-[10px] font-black text-emerald-800 underline shrink-0">Ver horario</button>' +
+            '</div>';
+          }).join('');
+
+      var guardiasHoy = (GUARDIAS_HORARIOS || []).filter(function(gr) { return gr.fecha === hoyISO; });
+      var guardiasRows = guardiasHoy.length === 0
+        ? '<tr><td colspan="6" class="text-center py-4 text-xs text-slate-400">No hay guardias registradas para hoy (' + hoyISO + ').</td></tr>'
+        : guardiasHoy.map(function(gr) {
+            return '<tr class="border-b border-slate-100">' +
+              '<td class="px-2.5 py-1.5 font-black text-[#7f2f3c]">' + esc(gr.grupo) + '</td>' +
+              '<td class="px-2.5 py-1.5 font-bold">' + esc(gr.dia) + ' · ' + Number(gr.modulo) + '°</td>' +
+              '<td class="px-2.5 py-1.5">' + esc(gr.docenteAusente || '-') + ' <span class="text-[10px] text-slate-500">(' + esc(gr.materia || '') + ')</span></td>' +
+              '<td class="px-2.5 py-1.5 font-black text-emerald-800">' + esc(gr.cubre) + '</td>' +
+              '<td class="px-2.5 py-1.5 text-slate-600">' + esc(gr.actividad || '-') + '</td>' +
+              '<td class="px-2.5 py-1.5 text-right"><button type="button" onclick="borrarGuardiaHorario(\'' + esc(gr.id) + '\')" title="Eliminar">🗑️</button></td>' +
+            '</tr>';
+          }).join('');
+
+      var optsDocLibres = '<option value="Prefectura (Cuadernillo de Apoyo)">Prefectura (Cuadernillo de Apoyo)</option>' +
+        '<option value="Prefectura (Vigilancia)">Prefectura (Vigilancia)</option>' +
+        docentesLibres.map(function(d){ return '<option value="' + esc(d.nombre) + '">Libre: ' + esc(d.nombre) + '</option>'; }).join('');
+
+      cont.innerHTML =
+        '<div class="space-y-4">' +
+          '<div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-xs space-y-2.5">' +
+            '<div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2">' +
+              '<div>' +
+                '<h2 class="font-black text-slate-800 text-sm uppercase">📍 ¿Dónde está cada grupo / maestro? — ' + esc(PASILLO_DIA) + ' · ' + PASILLO_MOD + '° Módulo (' + horasMod[idxMod] + ')</h2>' +
+                '<p class="text-[11px] text-slate-500">Vista rápida en pasillo de los 15 grupos y docentes disponibles.</p>' +
+              '</div>' +
+              '<span class="px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-900 text-xs font-black">☕ ' + docentesLibres.length + ' docentes con hora libre</span>' +
+            '</div>' +
+            '<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">' + (gruposHtml || '<div class="col-span-full text-center text-xs text-slate-400 py-4">Sin coincidencias.</div>') + '</div>' +
+          '</div>' +
+
+          '<div class="grid grid-cols-1 lg:grid-cols-12 gap-3">' +
+            '<div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-3.5 shadow-xs space-y-2">' +
+              '<h3 class="font-black text-slate-800 text-xs uppercase border-b pb-1.5">☕ Docentes con Hora Libre (' + PASILLO_MOD + '° Módulo)</h3>' +
+              '<div class="space-y-1.5 max-h-64 overflow-y-auto pr-1">' + libresHtml + '</div>' +
+            '</div>' +
+
+            '<div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-3.5 shadow-xs space-y-2.5" id="panelGuardiasHoy">' +
+              '<h3 class="font-black text-slate-800 text-xs uppercase border-b pb-1.5">🛡️ Control de Guardias / Coberturas de Hoy (' + hoyISO + ')</h3>' +
+              '<div class="grid grid-cols-1 sm:grid-cols-5 gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-xs">' +
+                '<div><label class="font-bold block mb-0.5">Grupo</label><select id="grdGrupo" class="w-full border rounded-lg p-1.5 font-bold bg-white">' +
+                  (data.listaGrupos || []).map(function(g){ return '<option value="' + g + '">' + g + '</option>'; }).join('') +
+                '</select></div>' +
+                '<div><label class="font-bold block mb-0.5">Maestro Ausente</label><input id="grdAusente" type="text" placeholder="Nombre docente" class="w-full border rounded-lg p-1.5 font-semibold bg-white"></div>' +
+                '<div><label class="font-bold block mb-0.5">Quién Cubre</label><select id="grdCubre" class="w-full border rounded-lg p-1.5 font-bold bg-white">' + optsDocLibres + '</select></div>' +
+                '<div><label class="font-bold block mb-0.5">Actividad / Sesión</label><input id="grdActividad" type="text" placeholder="Ej. Sesión 4 Cuadernillo" class="w-full border rounded-lg p-1.5 font-semibold bg-white"></div>' +
+                '<div class="flex items-end"><button type="button" onclick="guardarGuardiaHoy()" class="w-full bg-[#7f2f3c] hover:bg-[#5c1f29] text-white font-black py-1.5 px-2.5 rounded-lg shadow">💾 Registrar</button></div>' +
+              '</div>' +
+              '<input type="hidden" id="grdMateria" value="">' +
+              '<div class="overflow-x-auto max-h-56 overflow-y-auto border border-slate-200 rounded-xl">' +
+                '<table class="w-full text-xs border-collapse">' +
+                  '<thead><tr class="bg-slate-100 text-slate-700 text-left"><th class="px-2.5 py-1.5">Grupo</th><th class="px-2.5 py-1.5">Módulo</th><th class="px-2.5 py-1.5">Ausente</th><th class="px-2.5 py-1.5">Cubre</th><th class="px-2.5 py-1.5">Actividad</th><th class="px-2.5 py-1.5"></th></tr></thead>' +
+                  '<tbody>' + guardiasRows + '</tbody>' +
+                '</table>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+    }
+
+    function prepararGuardiaGrupo(grupo, docente, materia) {
+      var sg = document.getElementById('grdGrupo');
+      var sa = document.getElementById('grdAusente');
+      var sm = document.getElementById('grdMateria');
+      if (sg) sg.value = grupo;
+      if (sa) sa.value = docente || '';
+      if (sm) sm.value = materia || '';
+      var panel = document.getElementById('panelGuardiasHoy');
+      if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function guardarGuardiaHoy() {
+      var grupo = document.getElementById('grdGrupo').value;
+      var ausente = document.getElementById('grdAusente').value.trim();
+      var cubre = document.getElementById('grdCubre').value;
+      var actividad = document.getElementById('grdActividad').value.trim();
+      var materia = document.getElementById('grdMateria').value.trim();
+      var nuevo = {
+        id: 'local_' + Date.now(),
+        fecha: hoyISOHorarios(),
+        dia: PASILLO_DIA,
+        modulo: PASILLO_MOD,
+        grupo: grupo,
+        docenteAusente: ausente,
+        materia: materia,
+        cubre: cubre,
+        actividad: actividad
+      };
+      GUARDIAS_HORARIOS.unshift(nuevo);
+      guardarGuardiasLocales(GUARDIAS_HORARIOS);
+      renderTab();
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(function(res) {
+            if (res && res.exito && Array.isArray(res.guardias)) {
+              GUARDIAS_HORARIOS = res.guardias;
+              guardarGuardiasLocales(GUARDIAS_HORARIOS);
+              if (TAB_ACTIVA === 'pasillo') renderTab();
+            }
+          })
+          .registrarGuardiaHorario(nuevo);
+      }
+    }
+
+    function borrarGuardiaHorario(idGuardia) {
+      if (!confirm('¿Eliminar esta guardia registrada?')) return;
+      GUARDIAS_HORARIOS = (GUARDIAS_HORARIOS || []).filter(function(g) { return g && g.id !== idGuardia; });
+      guardarGuardiasLocales(GUARDIAS_HORARIOS);
+      renderTab();
+      if (typeof google !== 'undefined' && google.script && google.script.run && String(idGuardia).indexOf('local_') !== 0) {
+        google.script.run
+          .withSuccessHandler(function(res) {
+            if (res && res.exito && Array.isArray(res.guardias)) {
+              GUARDIAS_HORARIOS = res.guardias;
+              guardarGuardiasLocales(GUARDIAS_HORARIOS);
+              if (TAB_ACTIVA === 'pasillo') renderTab();
+            }
+          })
+          .eliminarGuardiaHorario(idGuardia);
+      }
+    }
+
     (function init() {
       aplicarFaviconEST30();
       var logo = document.getElementById('headerLogoEST30');
       if (logo) logo.innerHTML = SVG_ESCUDO_EST30;
+      cargarGuardiasHorarios();
       cargarHorarios(false);
     })();
   </script>

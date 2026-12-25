@@ -868,7 +868,7 @@
             horasMod.map(function(h, idx){ return '<option value="' + (idx+1) + '"' + ((idx+1) === PASILLO_MOD ? ' selected' : '') + '>' + (idx+1) + '° (' + h + ')</option>'; }).join('') +
           '</select>' +
         '</div>' +
-        '<input type="text" value="' + esc(PASILLO_BUSQ) + '" oninput="PASILLO_BUSQ=this.value;renderTab()" placeholder="🔎 Buscar maestro, materia o grupo..." class="ml-auto border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold w-64 max-w-full">';
+        '<input id="inputPasilloBusq" type="text" value="' + esc(PASILLO_BUSQ) + '" oninput="PASILLO_BUSQ=this.value;renderTab();var b=document.getElementById(\'inputPasilloBusq\');if(b){b.focus();b.setSelectionRange(b.value.length,b.value.length);}" placeholder="🔎 Buscar maestro, materia o grupo..." class="ml-auto border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold w-64 max-w-full">';
 
       var idxMod = PASILLO_MOD - 1;
       var q = String(PASILLO_BUSQ || '').toLowerCase().trim();
@@ -876,7 +876,8 @@
 
       // Docentes ocupados en este día y módulo
       var ocupadosMap = {};
-      var gruposHtml = (data.horariosGrupo || []).map(function(gObj) {
+      var listaGObjs = (data.listaGrupos || []).map(function(g) { return data.gruposMap ? data.gruposMap[g] : null; }).filter(Boolean);
+      var gruposHtml = listaGObjs.map(function(gObj) {
         var sl = (gObj.porDia && gObj.porDia[PASILLO_DIA]) ? gObj.porDia[PASILLO_DIA][idxMod] : null;
         var doc = sl ? (sl.docente || '') : '';
         var mat = sl ? (sl.matFull || sl.mat || '') : '';

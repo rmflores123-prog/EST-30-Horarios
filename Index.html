@@ -649,16 +649,16 @@
                 '<img src="' + LOGO_NL_DATA_URI + '" alt="Nuevo León" class="h-[74px] w-auto object-contain">' +
               '</div>' +
             '</div>' +
-            '<div class="grid grid-cols-12 items-center gap-1 mt-0.5 mb-0.5">' +
-              '<div class="col-span-5 text-slate-900 leading-tight">' +
+            '<div class="relative flex items-center justify-center mt-0.5 mb-0.5 min-h-[92px]">' +
+              '<div class="absolute left-0 bottom-0.5 text-slate-900 leading-tight">' +
                 '<div class="text-[13px] whitespace-nowrap"><span class="font-normal">PREFECTO:</span> <span class="font-normal underline ml-1 text-[13.5px]">' + esc(pObj.nombreCompleto) + '</span></div>' +
                 '<div class="text-[10.5px] text-slate-700 mt-0.5"><span class="font-bold mr-1.5">HEG</span> Hora de Entrada al Grupo</div>' +
               '</div>' +
-              '<div class="col-span-3 flex flex-col items-center justify-center">' +
+              '<div class="flex flex-col items-center justify-center text-center">' +
                 '<div class="font-black text-[23px] text-slate-950 leading-none mb-0.5">' + esc(diaNombre) + '</div>' +
                 '<img src="' + LOGO_EST30_OFICIAL_URI + '" alt="EST-30" class="mx-auto object-contain" style="width:68px;height:68px;">' +
               '</div>' +
-              '<div class="col-span-4 flex items-center justify-end">' +
+              '<div class="absolute right-0 flex items-center justify-end">' +
                 '<div class="text-[16px] font-bold text-slate-950 text-right whitespace-nowrap">Fecha: ' + esc(fechaTexto) + '</div>' +
               '</div>' +
             '</div>' +

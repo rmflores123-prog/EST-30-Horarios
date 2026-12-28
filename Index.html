@@ -662,7 +662,7 @@
                 '<div class="text-[16px] font-bold text-slate-950 text-right whitespace-nowrap">Fecha: ' + esc(fechaTexto) + '</div>' +
               '</div>' +
             '</div>' +
-            '<div class="relative overflow-hidden border border-slate-900"><div class="watermark-bg" style="left:82px;right:0;"><img src="' + LOGO_EST30_OFICIAL_URI + '" alt="" class="w-[510px] h-[510px] object-contain"></div><div class="relative z-10">' +
+            '<div class="relative overflow-hidden border border-slate-900"><div class="watermark-bg" style="top:44px;left:82px;right:0;bottom:0;"><img src="' + LOGO_EST30_OFICIAL_URI + '" alt="" style="width:94%;height:94%;object-fit:contain;"></div><div class="relative z-10">' +
             '<table class="w-full border-collapse text-xs table-fixed tabla-prefecto-carta"><thead><tr class="bg-[#cbd5e1] text-slate-950" style="background-color:#cbd5e1;">' +
             '<th class="border border-slate-900 w-[82px] p-0 h-11 relative bg-[#cbd5e1]" style="background-color:#cbd5e1;">' +
               '<svg viewBox="0 0 100 100" preserveAspectRatio="none" class="absolute inset-0 w-full h-full pointer-events-none"><line x1="0" y1="0" x2="100" y2="100" stroke="#0f172a" stroke-width="1.5"/></svg>' +
@@ -677,7 +677,7 @@
             }
             var modRef = data.gruposMap[pObj.grupos[0]].porDia[diaNombre][i];
             out += '<tr><td class="border border-slate-900 bg-[#cbd5e1] px-1 py-0.5 text-center leading-tight" style="background-color:#cbd5e1;">' +
-              '<div class="font-normal text-[24px] text-slate-950 leading-none">' + (i+1) + 'a</div>' +
+              '<div class="font-normal text-[24px] text-slate-950 leading-none">' + (i+1) + '<sup class="text-[14px] font-bold">ª</sup></div>' +
               '<div class="text-[11px] font-normal text-slate-900 mt-0.5">' + modRef.hora.replace(' - ', ' a ').replace(/^0/, '') + '</div>' +
             '</td>';
             colsPref.forEach(function(g) {

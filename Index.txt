@@ -245,6 +245,64 @@
       return (diaPrefecto ? diaPrefecto.toLowerCase() + ' ' : '') + dd + ' de ' + meses[base.getMonth()] + ' del ' + base.getFullYear();
     }
 
+    function obtenerFechaISOPrefectoEST30(diaPrefecto) {
+      var ahora = new Date();
+      var y = ahora.getFullYear(), m = ahora.getMonth(), d = ahora.getDate(), wd = ahora.getDay(), hh = ahora.getHours();
+      try {
+        var fmt = new Intl.DateTimeFormat('en-US', {
+          timeZone: 'America/Monterrey',
+          year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', hour12: false
+        });
+        var parts = fmt.formatToParts(ahora);
+        var mapWd = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+        parts.forEach(function(p) {
+          if (p.type === 'year') y = parseInt(p.value, 10);
+          if (p.type === 'month') m = parseInt(p.value, 10) - 1;
+          if (p.type === 'day') d = parseInt(p.value, 10);
+          if (p.type === 'weekday' && mapWd[p.value] !== undefined) wd = mapWd[p.value];
+          if (p.type === 'hour') { hh = parseInt(p.value, 10) || 0; if (hh === 24) hh = 0; }
+        });
+      } catch (e) {}
+      var base = new Date(y, m, d);
+      var deltaLunes = (wd === 0) ? 1 : (((wd === 4 && hh >= 13) || wd >= 5) ? (8 - wd) : (1 - wd));
+      base.setDate(base.getDate() + deltaLunes);
+      var offsetDia = { 'Lunes': 0, 'Martes': 1, 'Miércoles': 2, 'Jueves': 3, 'Viernes': 4 };
+      base.setDate(base.getDate() + (offsetDia[diaPrefecto] || 0));
+      return base.getFullYear() + '-' + String(base.getMonth() + 1).padStart(2, '0') + '-' + String(base.getDate()).padStart(2, '0');
+    }
+
+    var INHABILES_OFICIALES_NL_2627 = {
+      "2026-08-24": "CTE Fase Intensiva", "2026-08-25": "CTE Fase Intensiva", "2026-08-26": "CTE Fase Intensiva",
+      "2026-08-27": "CTE Fase Intensiva", "2026-08-28": "CTE Fase Intensiva",
+      "2026-09-16": "Suspensión de labores (Independencia)",
+      "2026-09-25": "Consejo Técnico Escolar (1ª Sesión)",
+      "2026-10-30": "Consejo Técnico Escolar (2ª Sesión)",
+      "2026-11-02": "Suspensión de labores (Día de Muertos)",
+      "2026-11-16": "Suspensión de labores (Revolución Mexicana)",
+      "2026-11-27": "Consejo Técnico Escolar (3ª Sesión)",
+      "2026-12-25": "Suspensión de labores (Navidad)",
+      "2027-01-01": "Suspensión de labores (Año Nuevo)",
+      "2027-01-06": "Suspensión de labores docentes",
+      "2027-01-29": "Consejo Técnico Escolar (4ª Sesión)",
+      "2027-02-01": "Suspensión de labores (Constitución)",
+      "2027-02-26": "Consejo Técnico Escolar (5ª Sesión)",
+      "2027-03-15": "Suspensión de labores (Natalicio B. Juárez)",
+      "2027-04-30": "Consejo Técnico Escolar (6ª Sesión)",
+      "2027-05-05": "Suspensión de labores (Batalla de Puebla)",
+      "2027-05-28": "Consejo Técnico Escolar (7ª Sesión)",
+      "2027-06-25": "Consejo Técnico Escolar (8ª Sesión)"
+    };
+
+    function obtenerMotivoInhabilOficialNL2627(fechaISO) {
+      if (!fechaISO) return '';
+      if (INHABILES_OFICIALES_NL_2627[fechaISO]) return INHABILES_OFICIALES_NL_2627[fechaISO];
+      if (fechaISO < '2026-08-24') return 'Receso de clases';
+      if (fechaISO >= '2026-12-21' && fechaISO <= '2027-01-05') return 'Vacaciones de Invierno';
+      if (fechaISO >= '2027-03-22' && fechaISO <= '2027-04-02') return 'Vacaciones de Semana Santa';
+      if (fechaISO > '2027-07-06') return 'Receso de clases';
+      return '';
+    }
+
     function aplicarFaviconEST30() {
       try {
         var svgFav = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="55 60 390 390"><rect x="55" y="60" width="390" height="390" rx="64" fill="#ffffff"/>' +
@@ -619,13 +677,19 @@
           '<select onchange="DIA_PREFECTO=this.value;renderTab()" class="border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-black bg-white">' +
           dias.map(function(d){ return '<option value="' + d + '"' + (d === DIA_PREFECTO ? ' selected' : '') + '>' + d + '</option>'; }).join('') +
           '</select>' +
-          '<div class="flex items-center gap-1.5 bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-1 text-[11px] font-bold text-slate-800">' +
+          '<div class="flex items-center gap-1.5 bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-1 text-[11px] font-bold text-slate-800 flex-wrap">' +
             '<span class="text-slate-500">Imprimir:</span>' +
             dias.map(function(d){
               var ck = window.DIAS_IMPRIMIR_PREF[d] ? ' checked' : '';
-              return '<label class="inline-flex items-center gap-1 cursor-pointer select-none"><input type="checkbox" onchange="toggleDiaImprimirPref(\'' + d + '\', this.checked)"' + ck + ' class="accent-[#7f2f3c]"><span>' + d.slice(0,3) + '</span></label>';
+              var mot = obtenerMotivoInhabilOficialNL2627(obtenerFechaISOPrefectoEST30(d));
+              var tagInh = mot ? '<span class="text-[9px] px-1 rounded bg-amber-200 text-amber-950" title="' + esc(mot) + '">Inhábil</span>' : '';
+              return '<label class="inline-flex items-center gap-1 cursor-pointer select-none"><input type="checkbox" onchange="toggleDiaImprimirPref(\'' + d + '\', this.checked)"' + ck + ' class="accent-[#7f2f3c]"><span>' + d.slice(0,3) + '</span>' + tagInh + '</label>';
             }).join('') +
           '</div>' +
+          (function(){
+            var motHoy = obtenerMotivoInhabilOficialNL2627(obtenerFechaISOPrefectoEST30(DIA_PREFECTO));
+            return motHoy ? '<span class="px-2.5 py-1 rounded-xl bg-amber-100 border border-amber-300 text-amber-950 text-[11px] font-black">📅 ' + esc(DIA_PREFECTO) + ': ' + esc(motHoy) + '</span>' : '';
+          })() +
           '<div class="ml-auto flex items-center gap-1.5 flex-wrap">' +
             '<button type="button" onclick="imprimirPrefectoModo(\'DIA\')" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-black px-3 py-1.5 rounded-xl shadow">🖨️ Imprimir ' + esc(DIA_PREFECTO) + '</button>' +
             '<button type="button" onclick="imprimirPrefectoModo(\'SEMANA\')" class="bg-[#7f2f3c] hover:bg-[#5c1f29] text-white text-xs font-black px-3 py-1.5 rounded-xl shadow">🖨️ Imprimir Semana (' + diasMarcados.length + ')</button>' +
@@ -955,13 +1019,17 @@
         '<option value="Prefectura (Vigilancia)">Prefectura (Vigilancia)</option>' +
         docentesLibres.map(function(d){ return '<option value="' + esc(d.nombre) + '">Libre: ' + esc(d.nombre) + '</option>'; }).join('');
 
+      var motHoyCal = obtenerMotivoInhabilOficialNL2627(hoyISO);
+      var calBanner = motHoyCal
+        ? '<div class="rounded-xl bg-amber-50 border border-amber-300 px-3 py-2 text-xs font-black text-amber-950">📅 Calendario Escolar NL 2026-2027: Hoy (' + hoyISO + ') corresponde a <u>' + esc(motHoyCal) + '</u>.</div>'
+        : '';
       var bannerMsg = PASILLO_MENSAJE
         ? '<div class="rounded-xl bg-sky-50 border border-sky-200 px-3 py-2 text-xs font-bold text-sky-900">' + esc(PASILLO_MENSAJE) + '</div>'
         : '';
 
       cont.innerHTML =
         '<div class="space-y-4">' +
-          bannerMsg +
+          calBanner + bannerMsg +
           '<div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-xs space-y-2.5">' +
             '<div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2">' +
               '<div>' +

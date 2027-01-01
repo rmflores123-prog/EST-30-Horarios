@@ -112,6 +112,7 @@
   </header>
 
   <main class="w-full max-w-[99%] mx-auto p-2 sm:p-4 space-y-3">
+    <div id="bannerLeyendaFestivaHorarios" class="no-print hidden rounded-2xl px-4 py-2.5 shadow-sm border flex items-center justify-between gap-2 text-xs sm:text-sm font-black"></div>
     <div id="alertaEstado" class="no-print hidden rounded-xl p-2.5 text-xs font-bold border"></div>
     <div id="barraControles" class="no-print bg-white rounded-2xl border border-slate-200 shadow-xs p-3 flex flex-wrap items-center gap-2.5"></div>
     <div id="contenedorPrincipal" class="overflow-x-auto">
@@ -1147,10 +1148,49 @@
       }
     }
 
+    function mostrarLeyendaFestivaHorarios() {
+      var el = document.getElementById('bannerLeyendaFestivaHorarios');
+      if (!el) return;
+      var iso = hoyISOHorarios();
+      try {
+        var fmt = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Monterrey', year: 'numeric', month: '2-digit', day: '2-digit' });
+        var p = fmt.formatToParts(new Date()), y='', m='', d='';
+        p.forEach(function(x){ if(x.type==='year') y=x.value; if(x.type==='month') m=x.value; if(x.type==='day') d=x.value; });
+        if (y && m && d) iso = y + '-' + m + '-' + d;
+      } catch (e) {}
+      var pts = iso.split('-');
+      var wd = new Date(parseInt(pts[0],10), parseInt(pts[1],10)-1, parseInt(pts[2],10)).getDay();
+      var mot = obtenerMotivoInhabilOficialNL2627(iso);
+      var msg = '', cls = '';
+      if (iso === '2027-01-01') {
+        msg = '🎉 ¡Feliz Año Nuevo 2027 y Felices Vacaciones! — EST N° 30';
+        cls = 'bg-sky-50 border-sky-300 text-sky-950';
+      } else if (iso === '2026-12-25') {
+        msg = '🎄 ¡Feliz Navidad y Felices Vacaciones! — EST N° 30';
+        cls = 'bg-sky-50 border-sky-300 text-sky-950';
+      } else if (mot && (mot.indexOf('Vacaciones') !== -1 || mot.indexOf('Receso') !== -1)) {
+        msg = '🏖️ ¡Felices Vacaciones! — Disfruta este receso escolar (EST N° 30).';
+        cls = 'bg-sky-50 border-sky-300 text-sky-950';
+      } else if (mot && mot.indexOf('Consejo Técnico') !== -1 || (mot && mot.indexOf('CTE') !== -1)) {
+        msg = '🏫 ¡Feliz Consejo Técnico Escolar (CTE)! — Éxito en la sesión de trabajo.';
+        cls = 'bg-pink-50 border-pink-300 text-pink-950';
+      } else if (mot) {
+        msg = '🎉 ¡Feliz Asueto! — Hoy es día inhábil (' + mot + ').';
+        cls = 'bg-amber-50 border-amber-300 text-amber-950';
+      } else if (wd === 0 || wd === 6) {
+        msg = '☀️ ¡Feliz Fin de Semana! — Nos vemos el lunes en la EST N° 30.';
+        cls = 'bg-emerald-50 border-emerald-300 text-emerald-950';
+      }
+      if (!msg) return;
+      el.className = 'no-print rounded-2xl px-4 py-2.5 shadow-sm border flex items-center justify-between gap-2 text-xs sm:text-sm font-black ' + cls;
+      el.innerHTML = '<span>' + msg + '</span><button type="button" onclick="this.parentElement.classList.add(\'hidden\')" class="opacity-60 hover:opacity-100 text-base leading-none px-1">&times;</button>';
+    }
+
     (function init() {
       aplicarFaviconEST30();
       var logo = document.getElementById('headerLogoEST30');
       if (logo) logo.innerHTML = SVG_ESCUDO_EST30;
+      mostrarLeyendaFestivaHorarios();
       cargarGuardiasHorarios();
       cargarHorarios(false);
     })();
